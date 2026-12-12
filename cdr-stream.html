@@ -230,9 +230,9 @@
     item.innerHTML = `
       <span class="stream-ts">${ts}</span>
       <span class="stream-type">${cdr.type.toUpperCase()}</span>
-      <span style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">${cdr.sender}</span>
-      <span style="font-size:11px;color:var(--text-mute);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cdr.text || ''}</span>
-      <span style="font-size:10px;color:var(--text-mute)">Tower: ${cdr.cellTower}</span>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">${FTI.escapeHTML(cdr.sender)}</span>
+      <span style="font-size:11px;color:var(--text-mute);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${FTI.escapeHTML(cdr.text || '')}</span>
+      <span style="font-size:10px;color:var(--text-mute)">Tower: ${FTI.escapeHTML(cdr.cellTower)}</span>
       ${anomalyBadge}
       <span class="stream-risk" style="color:${riskColor}">${cdr.riskScore}%</span>`;
     if (feed.querySelector('.empty-state')) feed.innerHTML = '';
@@ -249,7 +249,7 @@
       el.className = `anomaly-alert ${a.severity}`;
       el.innerHTML = `
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg>
-        <div><strong>${a.type}</strong> — ${a.detail}<br><span style="font-size:11px;opacity:.7">Sender: ${cdr.sender} · IMSI: ${cdr.imsi} · Tower: ${cdr.cellTower}</span></div>`;
+        <div><strong>${a.type}</strong> — ${FTI.escapeHTML(a.detail)}<br><span style="font-size:11px;opacity:.7">Sender: ${FTI.escapeHTML(cdr.sender)} · IMSI: ${cdr.imsi} · Tower: ${FTI.escapeHTML(cdr.cellTower)}</span></div>`;
       panel.insertBefore(el, panel.firstChild);
       while (panel.children.length > 30) panel.removeChild(panel.lastChild);
     });
@@ -267,11 +267,11 @@
         <tbody>
         ${rows.map(c => `<tr>
           <td style="font-size:11px;color:var(--text-mute)">${new Date(c.timestamp).toLocaleTimeString()}</td>
-          <td style="font-family:var(--mono);font-size:11px">${c.sender}</td>
+          <td style="font-family:var(--mono);font-size:11px">${FTI.escapeHTML(c.sender)}</td>
           <td>${c.type === 'call' ? 'Call' : 'SMS'}</td>
-          <td style="font-family:var(--mono);font-size:11px">${c.imsi}</td>
-          <td style="font-family:var(--mono);font-size:11px">${c.imei}</td>
-          <td style="font-size:11px">${c.cellTower}</td>
+          <td style="font-family:var(--mono);font-size:11px">${FTI.escapeHTML(c.imsi)}</td>
+          <td style="font-family:var(--mono);font-size:11px">${FTI.escapeHTML(c.imei)}</td>
+          <td style="font-size:11px">${FTI.escapeHTML(c.cellTower)}</td>
           <td style="font-size:11px">${c.duration !== null ? c.duration + 's' : '-'}</td>
           <td><strong style="color:${c.riskScore >= 70 ? 'var(--red)' : c.riskScore >= 35 ? 'var(--amber)' : 'var(--green)'}">${c.riskScore}%</strong></td>
           <td><span class="tag tag-${c.verdictClass}">${c.verdict}</span></td>
