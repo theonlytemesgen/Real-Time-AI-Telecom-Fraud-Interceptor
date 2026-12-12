@@ -11,7 +11,7 @@
 .home-shell{max-width:1180px;margin:0 auto;padding:0 24px 56px}
 .home-nav{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);gap:18px}
 .home-brand{font-weight:850;letter-spacing:.5px;color:var(--teal);font-size:20px;text-decoration:none}
-.home-nav-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.home-nav-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.home-nav-toggle{display:none;background:var(--bg-2);border:1px solid var(--border);border-radius:9px;padding:9px;cursor:pointer}.home-nav-toggle span{display:block;width:19px;height:2px;background:var(--text);margin:4px 0;border-radius:2px}
 .home-nav-links a{color:var(--text-dim);text-decoration:none;font-size:13px;padding:8px 11px;border-radius:8px}
 .home-nav-links a:hover{background:var(--bg-2);color:var(--text)}
 .home-hero{padding:68px 0 42px;max-width:820px}
@@ -41,14 +41,15 @@
 .secondary-link span{font-size:12px;color:var(--text-dim);line-height:1.6}
 .home-section-title{font-size:12px;color:var(--text-mute);letter-spacing:1.2px;text-transform:uppercase;margin:28px 0 12px}
 .home-footer{border-top:1px solid var(--border);padding:22px 0;color:var(--text-mute);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media(max-width:760px){.home-shell{padding:0 16px 36px}.home-nav{height:auto;min-height:64px;align-items:flex-start;padding:16px 0;flex-direction:column}.home-nav-links{gap:2px}.home-nav-links a{padding:7px 8px}.home-hero{padding:48px 0 30px}.home-hero h1{letter-spacing:-1.2px}.core-panel{grid-template-columns:1fr}.core-steps{grid-template-columns:1fr}.secondary-grid{grid-template-columns:1fr}.core-card{padding:20px}.home-lead{font-size:15px}}
+@media(max-width:760px){.home-shell{padding:0 16px 36px}.home-nav{height:auto;min-height:64px;align-items:center;padding:12px 0;flex-direction:row;flex-wrap:wrap}.home-nav-toggle{display:block;margin-left:auto}.home-nav-links{display:none;flex:1 0 100%;flex-direction:column;align-items:stretch;gap:2px;padding-top:8px}.home-nav-links.open{display:flex}.home-nav-links a{padding:10px 12px}.home-nav-links a{padding:7px 8px}.home-hero{padding:48px 0 30px}.home-hero h1{letter-spacing:-1.2px}.core-panel{grid-template-columns:1fr}.core-steps{grid-template-columns:1fr}.secondary-grid{grid-template-columns:1fr}.core-card{padding:20px}.home-lead{font-size:15px}}
 </style>
 </head>
 <body>
 <div class="home-shell">
   <header class="home-nav">
     <a class="home-brand" href="index.html">FraudX<span style="color:var(--text)">.</span></a>
-    <nav class="home-nav-links" aria-label="Main navigation">
+    <button class="home-nav-toggle" type="button" aria-controls="home-navigation" aria-expanded="false" aria-label="Open navigation menu"><span></span><span></span><span></span></button>
+    <nav class="home-nav-links" id="home-navigation" aria-label="Main navigation">
       <a href="simulation.html">Interceptor</a>
       <a href="dashboard.html">My Dashboard</a>
       <a href="report.html">Report</a>
@@ -107,6 +108,16 @@
     <span>Not connected to telecom infrastructure</span>
   </footer>
 </div>
+<script>
+  const homeNavToggle = document.querySelector(".home-nav-toggle");
+  const homeNavigation = document.getElementById("home-navigation");
+  homeNavToggle?.addEventListener("click", () => {
+    const isOpen = homeNavToggle.getAttribute("aria-expanded") === "true";
+    homeNavToggle.setAttribute("aria-expanded", String(!isOpen));
+    homeNavToggle.setAttribute("aria-label", isOpen ? "Open navigation menu" : "Close navigation menu");
+    homeNavigation?.classList.toggle("open", !isOpen);
+  });
+</script>
 <script src="supabase-config.js"></script>
 <script src="cloud.js"></script>
 <script src="app.js"></script>
