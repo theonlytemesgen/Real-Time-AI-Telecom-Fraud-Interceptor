@@ -125,19 +125,19 @@
       <div style="padding:16px;border-radius:10px;background:var(--bg-1);border:1px solid var(--border);margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
           <div>
-            <strong style="font-size:14px">${r.name}</strong>
-            <span style="margin-left:10px;font-size:11px;color:var(--text-mute);font-family:var(--mono)">${r.id}</span>
+            <strong style="font-size:14px">${FTI.escapeHTML(r.name)}</strong>
+            <span style="margin-left:10px;font-size:11px;color:var(--text-mute);font-family:var(--mono)">${FTI.escapeHTML(r.id)}</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center">
-            <span class="tag tag-${r.action === 'BLOCK' ? 'blocked' : r.action === 'WARN' ? 'warning' : 'safe'}">${r.action}</span>
+            <span class="tag tag-${r.action === 'BLOCK' ? 'blocked' : r.action === 'WARN' ? 'warning' : 'safe'}">${FTI.escapeHTML(r.action)}</span>
             <span style="font-size:12px;color:var(--text-dim)">Threshold: <strong style="color:var(--teal)">${r.threshold}%</strong></span>
-            <div class="toggle ${r.enabled ? 'on' : ''}" onclick="toggleRule('${r.id}')"></div>
-            <button class="btn btn-sm btn-danger" onclick="removeRule('${r.id}')">
+            <div class="toggle ${r.enabled ? 'on' : ''}" onclick="toggleRule('${FTI.escapeHTML(r.id)}')"></div>
+            <button class="btn btn-sm btn-danger" onclick="removeRule('${FTI.escapeHTML(r.id)}')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6l-2 14H7L5 6"/></svg>
             </button>
           </div>
         </div>
-        <div style="font-family:var(--mono);font-size:12px;color:var(--amber);background:var(--bg-0);padding:10px;border-radius:6px;margin-top:6px">${r.condition}</div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--amber);background:var(--bg-0);padding:10px;border-radius:6px;margin-top:6px">${FTI.escapeHTML(r.condition)}</div>
         <div style="font-size:11px;color:var(--text-mute);margin-top:8px">
           ${r.active ? '<span style="color:var(--green)">● LOCAL DEMO — Enabled</span>' : '<span style="color:var(--purple)">● SHADOW — Evaluation only</span>'}
         </div>
@@ -145,7 +145,7 @@
 
     // Populate test select
     const select = document.getElementById('testRuleSelect');
-    select.innerHTML = rules.map(r => `<option value="${r.id}">${r.name} (${r.threshold}% · ${r.action})</option>`).join('');
+    select.innerHTML = rules.map(r => `<option value="${FTI.escapeHTML(r.id)}">${FTI.escapeHTML(r.name)} (${r.threshold}% · ${FTI.escapeHTML(r.action)})</option>`).join('');
   }
 
   function toggleRule(id) {
@@ -189,7 +189,7 @@
 
     document.getElementById('testResult').innerHTML = `
       <div style="padding:16px;border-radius:10px;background:var(--bg-1);border:1px solid var(--border)">
-        <div style="font-size:13px;color:var(--text-dim);margin-bottom:12px">Testing: <strong style="color:var(--text)">${rule.name}</strong></div>
+        <div style="font-size:13px;color:var(--text-dim);margin-bottom:12px">Testing: <strong style="color:var(--text)">${FTI.escapeHTML(rule.name)}</strong></div>
         <div class="grid grid-2" style="gap:12px">
           <div style="text-align:center;padding:12px;background:var(--bg-0);border-radius:8px">
             <div style="font-size:24px;font-weight:800;color:var(--text)">${result.tested}</div>
@@ -233,7 +233,7 @@
     document.getElementById('testHistory').innerHTML = testHistory.map(h => `
       <div style="padding:12px;border-radius:8px;background:var(--bg-1);border:1px solid var(--border);margin-bottom:8px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-          <strong style="font-size:12px">${h.rule}</strong>
+          <strong style="font-size:12px">${FTI.escapeHTML(h.rule)}</strong>
           <span style="font-size:11px;color:var(--text-mute)">${h.time}</span>
         </div>
         <div style="display:flex;gap:12px;font-size:11px;color:var(--text-dim)">
