@@ -10,8 +10,8 @@
 
 <div class="container wide">
   <div class="page-header">
-    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg> Enterprise Admin Dashboard</h1>
-    <div class="subtitle">Real-time telecom traffic monitoring with category breakdowns and network metadata</div>
+    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg> FraudX Dashboard</h1>
+    <div class="subtitle">Browser-local demonstration records only. Metrics are not live network telemetry.</div>
   </div>
 
   <!-- SUMMARY STATS -->
@@ -19,11 +19,11 @@
     <div class="stat-card" style="--accent:var(--teal)">
       <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
       <div class="stat-value" id="dTotal">0</div>
-      <div class="stat-label">Total Intercepted</div>
+      <div class="stat-label">Demo Records</div>
     </div>
     <div class="stat-card" style="--accent:var(--red)">
       <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
-      <div class="stat-value" id="dBlocked">0</div>
+      <div class="stat-value" id="dRecommended Blocks">0</div>
       <div class="stat-label">Blocked</div>
     </div>
     <div class="stat-card" style="--accent:var(--amber)">
@@ -57,7 +57,7 @@
 
   <!-- TRAFFIC TABLE -->
   <div class="card">
-    <div class="card-title">Intercepted Traffic Log</div>
+    <div class="card-title">Analyzed Demo Traffic</div>
 
     <div class="filter-pills">
       <div class="pill active" data-filter="all" onclick="setFilter('all')">All Traffic</div>
