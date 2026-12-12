@@ -575,6 +575,8 @@
       return () => listeners.delete(callback);
     },
     getUser() { return currentUser; },
+    getClient() { return client; },
+    isAdmin() { return !!(currentUser && currentUser.app_metadata && currentUser.app_metadata.role === 'admin'); },
     isReady() { return ready; },
     isSignedIn() { return !!currentUser; },
     saveTraffic,
