@@ -166,9 +166,9 @@
 
     // A credential word alone is not evidence of credential theft.
     // Require an explicit request to disclose or enter a secret.
-    const credentialRequestPattern = /\\b(?:send|share|give|provide|enter|type|reply with|tell me|disclose)\\b.{0,45}\\b(?:pin|otp|password|verification code|security code)\\b|\\b(?:pin|otp|password|verification code|security code)\\b.{0,45}\\b(?:send|share|give|provide|enter|type|reply)\\b/i;
+    const credentialRequestPattern = /\b(?:send|share|give|provide|enter|type|reply with|tell me|disclose)\b.{0,45}\b(?:pin|otp|password|verification code|security code)\b|\b(?:pin|otp|password|verification code|security code)\b.{0,45}\b(?:send|share|give|provide|enter|type|reply)\b/i;
     const explicitCredentialRequest = credentialRequestPattern.test(sourceText);
-    const explicitWarning = /\\b(?:do not|don't|never|must not|should not|shouldn't)\\s+(?:share|send|give|provide|disclose)\\b/i.test(sourceText);
+    const explicitWarning = /\b(?:do not|don't|never|must not|should not|shouldn't)\s+(?:share|send|give|provide|disclose)\b/i.test(sourceText);
     const credentialRequest = explicitCredentialRequest && !explicitWarning;
 
     let contextLabel = 'benign';
@@ -179,10 +179,10 @@
     } else if (triggers.some(t => t.category === 'reward')) {
       contextLabel = 'phishing';
       contextConfidence = 0.72;
-    } else if (triggers.some(t => t.category === 'verification') && /\\b(?:click|link|verify|confirm|suspended|locked)\\b/i.test(sourceText)) {
+    } else if (triggers.some(t => t.category === 'verification') && /\b(?:click|link|verify|confirm|suspended|locked)\b/i.test(sourceText)) {
       contextLabel = 'impersonation';
       contextConfidence = 0.62;
-    } else if (triggers.some(t => t.category === 'urgent') && /\\b(?:send|pay|claim|click|transfer|immediately)\\b/i.test(sourceText)) {
+    } else if (triggers.some(t => t.category === 'urgent') && /\b(?:send|pay|claim|click|transfer|immediately)\b/i.test(sourceText)) {
       contextLabel = 'pressure_tactic';
       contextConfidence = 0.58;
     }
@@ -306,10 +306,10 @@
   }
   function detectLineType(number) {
     if (!number) return 'unknown';
-    const normalized = String(number).replace(/[\\s()-]/g, '');
-    if (/^(?:09|07)\\d{8}$/.test(normalized) || /^(?:\\+251|251)9\\d{8}$/.test(normalized)) return 'mobile';
-    if (/^011\\d{7}$/.test(normalized) || /^(?:\\+251|251)11\\d{7}$/.test(normalized)) return 'fixed_line';
-    if (/^\\+\\d{8,15}$/.test(normalized)) return 'international';
+    const normalized = String(number).replace(/[\s()-]/g, '');
+    if (/^(?:09|07)\d{8}$/.test(normalized) || /^(?:\+251|251)9\d{8}$/.test(normalized)) return 'mobile';
+    if (/^011\d{7}$/.test(normalized) || /^(?:\+251|251)11\d{7}$/.test(normalized)) return 'fixed_line';
+    if (/^\+\d{8,15}$/.test(normalized)) return 'international';
     return 'unknown';
   }
   function simulateVelocity(sender) {
