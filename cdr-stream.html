@@ -233,7 +233,7 @@
       <span style="font-size:11px;color:var(--text-mute);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${FTI.escapeHTML(cdr.text || '')}</span>
       <span style="font-size:10px;color:var(--text-mute)">Tower: ${FTI.escapeHTML(cdr.cellTower)}</span>
       ${anomalyBadge}
-      <span class="stream-risk" style="color:${riskColor}">${cdr.riskScore}%</span>`;
+      <span class="stream-risk" style="color:${riskColor}">${cdr.riskScore}/100</span>`;
     if (feed.querySelector('.empty-state')) feed.innerHTML = '';
     feed.insertBefore(item, feed.firstChild);
     while (feed.children.length > 50) feed.removeChild(feed.lastChild);
@@ -272,7 +272,7 @@
           <td style="font-family:var(--mono);font-size:11px">${FTI.escapeHTML(c.imei)}</td>
           <td style="font-size:11px">${FTI.escapeHTML(c.cellTower)}</td>
           <td style="font-size:11px">${c.duration !== null ? c.duration + 's' : '-'}</td>
-          <td><strong style="color:${c.riskScore >= 70 ? 'var(--red)' : c.riskScore >= 35 ? 'var(--amber)' : 'var(--green)'}">${c.riskScore}%</strong></td>
+          <td><strong style="color:${c.riskScore >= 70 ? 'var(--red)' : c.riskScore >= 35 ? 'var(--amber)' : 'var(--green)'}">${c.riskScore}/100</strong></td>
           <td><span class="tag tag-${c.verdictClass}">${c.verdict}</span></td>
           <td>${c.anomalies && c.anomalies.length > 0 ? c.anomalies.map(a => `<span class="tag tag-blocked" style="margin:2px">${a.type}</span>`).join('') : '<span style="color:var(--text-mute)">—</span>'}</td>
         </tr>`).join('')}
