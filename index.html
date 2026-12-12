@@ -11,10 +11,10 @@
 <div class="container">
   <!-- HERO -->
   <div class="hero">
-    <img class="hero-bg-img" data-vibecode-media="media_bebbb44046b5f3b3249f948f6b1c8452" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='100%25' height='100%25' fill='%230e2c30'/%3E%3C/svg%3E" alt="AI Security Operations Center">
-    <span class="badge-tag">Ethio telecom · telebirr Protection</span>
-    <h1>Real-Time AI Telecom Fraud Interceptor</h1>
-    <p>An AI-powered defense platform that detects, scores, and blocks scam calls, vishing attacks, and SMS phishing targeting Ethio telecom and telebirr mobile money users — across Amharic, Afaan Oromo, Tigrinya, and English.</p>
+    <img class="hero-bg-img" src="media_bebbb44046b5f3b3249f948f6b1c8452-0.png" alt="AI Security Operations Center">
+    <span class="badge-tag">FraudX · Prototype Demonstration</span>
+    <h1>FraudX — Telecom Fraud Detection Prototype</h1>
+    <p>An interactive prototype that analyzes sample calls and messages, estimates fraud risk, and recommends next steps. It currently uses local rule-based heuristics and synthetic data — it does not connect to telecom networks or block real communications.</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap">
       <a href="simulation.html" class="btn btn-primary">Launch Interceptor</a>
       <a href="dashboard.html" class="btn btn-secondary">View Dashboard</a>
@@ -50,26 +50,26 @@
       </div>
       <div class="pipeline-step">
         <div class="pipeline-num">2</div>
-        <div><strong>Multilingual NLP Classification</strong><br><span style="color:var(--text-dim);font-size:14px">A fine-tuned multilingual model (XLM-RoBERTa-style) classifies text across Amharic, Afaan Oromo, Tigrinya, and English — pattern-matching local fraud terms like Telebirr, PIN, OTP, and urgent cash requests with confidence scores.</span></div>
+        <div><strong>Multilingual NLP Classification</strong><br><span style="color:var(--text-dim);font-size:14px">A prototype multilingual keyword and context heuristic scans sample text in Amharic, Afaan Oromo, Tigrinya, and English. No trained XLM-RoBERTa model is currently integrated.</span></div>
       </div>
       <div class="pipeline-step">
         <div class="pipeline-num">3</div>
-        <div><strong>Dynamic Risk Scoring Engine</strong><br><span style="color:var(--text-dim);font-size:14px">Multiple signals are fused: sender line type (VoIP vs mobile), message velocity, urgent tone indicators, and sensitive credential requests. Returns structured JSON with risk_score, recommended_action, and trigger_reasons.</span></div>
+        <div><strong>Dynamic Risk Scoring Engine</strong><br><span style="color:var(--text-dim);font-size:14px">Contextual text signals are combined with optional operator-supplied metadata. Missing network metadata is not guessed. The output includes a heuristic risk score and a recommended action, not an actual network block.</span></div>
       </div>
       <div class="pipeline-step">
         <div class="pipeline-num">4</div>
-        <div><strong>Agentic AI Auto-Investigation</strong><br><span style="color:var(--text-dim);font-size:14px">For incidents above 70% risk, an AI agent automatically gathers caller history, cross-references scam alerts, drafts a plain-language summary, and recommends mitigation strategies for analysts.</span></div>
+        <div><strong>Agentic AI Auto-Investigation</strong><br><span style="color:var(--text-dim);font-size:14px">For high-scoring sample incidents, deterministic JavaScript code creates a case summary from local demonstration records. This is not an autonomous AI agent.</span></div>
       </div>
       <div class="pipeline-step">
         <div class="pipeline-num">5</div>
-        <div><strong>Consortium Blacklist Sync</strong><br><span style="color:var(--text-dim);font-size:14px">Flagged fraud signals are anonymized and synced with a shared consortium network database. Incoming traffic is checked against known mule accounts, VoIP proxies, and synthetic identity signatures in sub-100ms.</span></div>
+        <div><strong>Consortium Blacklist Sync</strong><br><span style="color:var(--text-dim);font-size:14px">A browser-local demonstration watchlist illustrates how shared threat intelligence might work. No real consortium partners, secure anonymization, network sync, or measured sub-100ms lookup service is connected.</span></div>
       </div>
     </div>
 
     <div class="card">
       <div class="card-title">Threat Types Intercepted</div>
       <div style="margin-bottom:20px">
-        <img data-vibecode-media="media_45eaa382098da39373634ae1281c3581" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='100%25' height='100%25' fill='%230e2c30'/%3E%3C/svg%3E" alt="AI Fraud Investigation" style="width:100%;border-radius:10px;margin-bottom:16px">
+        <img src="media_45eaa382098da39373634ae1281c3581-0.png" alt="AI Fraud Investigation" style="width:100%;border-radius:10px;margin-bottom:16px">
       </div>
       <div style="display:flex;flex-direction:column;gap:14px">
         <div style="display:flex;gap:12px;align-items:flex-start">
@@ -92,8 +92,8 @@
   <div class="grid grid-4" style="margin-bottom:32px">
     <a href="simulation.html" class="card" style="text-decoration:none;color:inherit;cursor:pointer">
       <div style="width:44px;height:44px;border-radius:10px;background:rgba(10,217,185,.1);display:flex;align-items:center;justify-content:center;margin-bottom:14px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
-      <strong style="font-size:15px">Live Interceptor</strong>
-      <p style="color:var(--text-dim);font-size:13px;margin-top:6px">Simulate calls and SMS with multilingual scam keyword detection.</p>
+      <strong style="font-size:15px">Interceptor Simulation</strong>
+      <p style="color:var(--text-dim);font-size:13px;margin-top:6px">Analyze sample calls and SMS with contextual rule-based heuristics.</p>
     </a>
     <a href="dashboard.html" class="card" style="text-decoration:none;color:inherit;cursor:pointer">
       <div style="width:44px;height:44px;border-radius:10px;background:rgba(59,130,246,.1);display:flex;align-items:center;justify-content:center;margin-bottom:14px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></div>
@@ -141,7 +141,7 @@
   </div>
 
   <div style="text-align:center;color:var(--text-mute);font-size:13px;padding:24px 0;border-top:1px solid var(--border)">
-    Real-Time AI Telecom Fraud Interceptor — Ethio telecom &amp; telebirr Protection Platform · Built for VibeCode Competition
+    FraudX · Educational prototype · Synthetic data only · Not connected to telecom infrastructure
   </div>
 </div>
 
