@@ -160,7 +160,7 @@
         <div class="case-mitigation">${FTI.escapeHTML(c.mitigation)}</div>
 
         <div style="display:flex;gap:8px;margin-top:16px">
-          <button class="btn btn-sm btn-primary" onclick="escalateCase('${FTI.escapeHTML(c.caseId)}')">Escalate to Tier-2</button>
+          <button class="btn btn-sm btn-primary" onclick="escalateCase('${FTI.escapeHTML(c.caseId)}')">Mark for Review</button>
           <button class="btn btn-sm btn-secondary" onclick="closeCase('${FTI.escapeHTML(c.caseId)}')">Mark Resolved</button>
         </div>
       </div>
@@ -170,7 +170,7 @@
   function escalateCase(id) {
     const cases = FTI.Store.get(FTI.KEYS.investigations);
     const c = cases.find(x => x.caseId === id);
-    if (c) { c.status = 'ESCALATED'; FTI.Store.set(FTI.KEYS.investigations, cases); alert('Case ' + id + ' escalated to Tier-2 analyst.'); }
+    if (c) { c.status = 'ESCALATED'; FTI.Store.set(FTI.KEYS.investigations, cases); alert('Case ' + id + ' marked for review in this browser only.'); }
   }
 
   function closeCase(id) {
