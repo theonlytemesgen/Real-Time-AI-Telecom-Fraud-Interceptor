@@ -188,3 +188,26 @@ test('dashboard refresh recalculates saved scores using the engine', () => {
   assert.equal(saved.riskScore, expected.risk_score);
   assert.equal(saved.verdictClass, expected.verdictClass);
 });
+
+test('watchlist lookup normalizes 09 and +2519 number formats', () => {
+  const FTI = makeEngine();
+  FTI.Store.set(FTI.KEYS.consortiumList, [{ number: '+251912345678', entityType: 'flagged_fraud_signal' }]);
+  assert.ok(FTI.checkConsortium('0912345678'));
+});
+
+test('all inline page scripts are syntactically valid JavaScript', () => {
+  const pages = ['index.html', 'simulation.html', 'dashboard.html', 'cdr-stream.html', 'consortium.html', 'investigations.html', 'report.html', 'rules-lab.html'];
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    const scripts = [...html.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+    for (const script of scripts) {
+      assert.doesNotThrow(() => new Function(script[1]), page + ' inline script should parse');
+    }
+  }
+});
+
+test('report page does not claim unverified reports boost risk scores', () => {
+  const html = fs.readFileSync(path.join(root, 'report.html'), 'utf8');
+  assert.doesNotMatch(html, /\\+25% risk boost/i);
+  assert.match(html, /do not increase risk scores/i);
+});
