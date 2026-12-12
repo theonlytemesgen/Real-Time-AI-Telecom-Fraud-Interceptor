@@ -11,7 +11,7 @@
 <div class="container">
   <div class="page-header">
     <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M10.3 3.3l6.4 6.4a1 1 0 010 1.4l-7.6 7.6a1 1 0 01-.7.3H4a1 1 0 01-1-1v-3.4a1 1 0 01.3-.7l7.6-7.6a1 1 0 011.4 0z"/></svg> Rules &amp; Model Testing Laboratory</h1>
-    <div class="subtitle">Shadow Mode rule editor — design custom detection logic, adjust ML thresholds, and test against historical traffic before deploying live</div>
+    <div class="subtitle">Prototype rule editor — tune thresholds and compare outcomes against local demonstration records. Conditions are descriptive text and are not executed as code.</div>
   </div>
 
   <!-- INFO BANNER -->
@@ -22,7 +22,7 @@
       </div>
       <div>
         <strong style="font-size:15px;color:var(--purple)">Shadow Mode Active</strong>
-        <div style="font-size:13px;color:var(--text-dim);margin-top:4px">Rules are evaluated in simulation only. No live traffic is affected. Run shadow tests to measure false-positive rates and detection efficiency before deployment.</div>
+        <div style="font-size:13px;color:var(--text-dim);margin-top:4px">Threshold-only demonstrations run against local sample records. There is no ground-truth dataset, so displayed rates are exploratory estimates, not validated false-positive or detection metrics. Custom condition text is not executed.</div>
       </div>
     </div>
   </div>
@@ -139,7 +139,7 @@
         </div>
         <div style="font-family:var(--mono);font-size:12px;color:var(--amber);background:var(--bg-0);padding:10px;border-radius:6px;margin-top:6px">${r.condition}</div>
         <div style="font-size:11px;color:var(--text-mute);margin-top:8px">
-          ${r.active ? '<span style="color:var(--green)">● LIVE — Deployed to production</span>' : '<span style="color:var(--purple)">● SHADOW — Evaluation only</span>'}
+          ${r.active ? '<span style="color:var(--green)">● LOCAL DEMO — Enabled</span>' : '<span style="color:var(--purple)">● SHADOW — Evaluation only</span>'}
         </div>
       </div>`).join('');
 
@@ -205,15 +205,15 @@
           </div>
           <div style="text-align:center;padding:12px;background:var(--bg-0);border-radius:8px">
             <div style="font-size:24px;font-weight:800;color:${fpColor}">${result.falsePositiveRate}%</div>
-            <div style="font-size:11px;color:var(--text-dim)">False Positive Rate</div>
+            <div style="font-size:11px;color:var(--text-dim)">Potential Benign Share (Unverified)</div>
           </div>
           <div style="text-align:center;padding:12px;background:var(--bg-0);border-radius:8px">
             <div style="font-size:24px;font-weight:800;color:var(--teal)">${result.detectionRate}%</div>
-            <div style="font-size:11px;color:var(--text-dim)">Detection Rate</div>
+            <div style="font-size:11px;color:var(--text-dim)">Historical Flag Capture (Unverified)</div>
           </div>
           <div style="text-align:center;padding:12px;background:var(--bg-0);border-radius:8px">
             <div style="font-size:24px;font-weight:800;color:${effColor}">${result.efficiency}%</div>
-            <div style="font-size:11px;color:var(--text-dim)">Efficiency Score</div>
+            <div style="font-size:11px;color:var(--text-dim)">Rule Precision Proxy (Unverified) Score</div>
           </div>
         </div>
         <div style="margin-top:14px;padding:10px;border-radius:6px;font-size:13px;background:${result.falsePositiveRate > 20 ? 'rgba(239,68,68,.1)' : 'rgba(34,197,94,.1)'};color:${result.falsePositiveRate > 20 ? 'var(--red)' : 'var(--green)'}">
@@ -237,8 +237,8 @@
           <span style="font-size:11px;color:var(--text-mute)">${h.time}</span>
         </div>
         <div style="display:flex;gap:12px;font-size:11px;color:var(--text-dim)">
-          <span>FP: <strong style="color:${h.result.falsePositiveRate > 20 ? 'var(--red)' : 'var(--green)'}">${h.result.falsePositiveRate}%</strong></span>
-          <span>Det: <strong style="color:var(--teal)">${h.result.detectionRate}%</strong></span>
+          <span>Potential benign share: <strong style="color:${h.result.falsePositiveRate > 20 ? 'var(--red)' : 'var(--green)'}">${h.result.falsePositiveRate}%</strong></span>
+          <span>Historical flag capture: <strong style="color:var(--teal)">${h.result.detectionRate}%</strong></span>
           <span>Eff: <strong>${h.result.efficiency}%</strong></span>
           <span>Tested: ${h.result.tested}</span>
         </div>
