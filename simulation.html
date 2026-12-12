@@ -10,8 +10,8 @@
 
 <div class="container">
   <div class="page-header">
-    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Live Simulation &amp; Interceptor</h1>
-    <div class="subtitle">Test incoming calls or SMS against the multilingual AI fraud detection pipeline</div>
+    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Interceptor Simulation</h1>
+    <div class="subtitle">Test sample calls and SMS using rule-based multilingual heuristics. No live network traffic is accessed.</div>
   </div>
 
   <div class="grid grid-auto">
@@ -87,7 +87,7 @@
 
       <!-- NLP PANEL -->
       <div class="card" id="nlpCard" style="display:none;margin-bottom:20px">
-        <div class="card-title">NLP Classification (XLM-RoBERTa Simulation)</div>
+        <div class="card-title">Multilingual Text Heuristics (Prototype)</div>
         <div id="nlpContent"></div>
       </div>
 
@@ -276,8 +276,8 @@
           <span style="font-size:12px;color:var(--text-dim);margin-left:6px">${Math.round(nlp.contextConfidence * 100)}% confidence</span></div>
         </div>
         <div style="margin-bottom:14px">
-          <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">Model Confidence (XLM-RoBERTa sim.)</div>
-          <div class="confidence-bar"><div class="confidence-fill" style="width:${nlp.modelConfidence * 100}%"></div></div>
+          <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">Heuristic Indicator (XLM-RoBERTa sim.)</div>
+          <div class="confidence-bar"><div class="confidence-fill" style="width:${nlp.heuristicConfidence * 100}%"></div></div>
           <div style="font-size:12px;color:var(--teal);margin-top:4px">${Math.round(nlp.modelConfidence * 100)}%</div>
         </div>
         <div class="section-label">Detected Fraud Terms (${nlp.triggerCount})</div>
