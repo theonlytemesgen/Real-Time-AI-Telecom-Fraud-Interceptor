@@ -49,6 +49,27 @@
     FTI.Store.set(FTI.KEYS[key], [...cloudRows, ...localOnly]);
   }
 
+  // Persist only derived, allow-listed metadata. Never copy message text,
+  // evidence sentences, matched terms, or free-form trigger details into the cloud.
+  function safeEventAnalysis(record) {
+    const nlp = record.nlp || {};
+    const languages = ['english', 'amharic', 'oromo', 'tigrinya', 'unknown'];
+    const contexts = ['benign', 'phishing', 'credential_theft', 'impersonation', 'pressure_tactic'];
+    const triggerReasons = Array.isArray(record.triggers) ? record.triggers.slice(0, 20).map((item) => ({
+      signal: String(item && item.signal || 'UNSPECIFIED').slice(0, 80),
+      weight: Number.isFinite(Number(item && item.weight)) ? Math.max(0, Math.min(100, Number(item.weight))) : 0
+    })) : [];
+    return {
+      nlp: {
+        language: languages.includes(nlp.language) ? nlp.language : 'unknown',
+        contextLabel: contexts.includes(nlp.contextLabel) ? nlp.contextLabel : 'unknown',
+        triggerCount: Number.isFinite(Number(nlp.triggerCount)) ? Math.max(0, Math.min(100, Number(nlp.triggerCount))) : triggerReasons.length
+      },
+      trigger_reasons: triggerReasons,
+      storage_note: 'Message bodies, evidence sentences, matched terms and free-form trigger details are not stored.'
+    };
+  }
+
   function mapEvent(row) {
     const analysis = row.analysis || {};
     return {
@@ -170,7 +191,7 @@
     const failed = requests.find((result) => result.error);
     if (failed) throw failed.error;
 
-    mergeArray('traffic', requests[0].data.map(mapEvent));
+    // Ignore a late response if the account changed while requests were in flight.\n    if (!currentUser || currentUser.id !== userId) return;\n\n    mergeArray('traffic', requests[0].data.map(mapEvent));
     mergeArray('investigations', requests[2].data.map(mapCase));
     mergeArray('rules', requests[3].data.map(mapRule));
     mergeArray('blacklist', requests[4].data.map(mapBlacklist));
@@ -280,7 +301,7 @@
     const result = await client.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: global.location.origin + global.location.pathname }
+      options: { emailRedirectTo: global.location.origin + '/' }
     });
     if (result.error) throw result.error;
     if (result.data.session) {
@@ -304,7 +325,7 @@
     if (!client || !currentUser || !record || record.synthetic || record.isCDR) return { saved: false, reason: 'sign-in-required-or-demo-record' };
     const payload = {
       user_id: currentUser.id,
-      external_id: record.id,
+      external_id: record.id ? String(record.id) : null,
       sender: record.sender,
       communication_type: record.type === 'call' ? 'call' : 'sms',
       message_text: null,
@@ -463,7 +484,7 @@
       .fx-auth-card input{width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid var(--border,#29434a);background:var(--bg-0,#071316);color:var(--text,#fff);font:inherit}
       .fx-auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
       #fxAuthMessage{min-height:20px;margin-top:12px;color:var(--teal,#0ad9b9);font-size:12px}
-      @media(max-width:760px){#fxCloudAuth{width:100%;padding:10px 16px;justify-content:flex-start}.fx-auth-row{width:100%;justify-content:space-between}}
+      @media(max-width:760px){#fxCloudAuth{width:auto;padding:0;margin-left:auto}.fx-auth-row{gap:6px}#fxAuthStatus{max-width:100px}#fxAuthButton{padding:7px 10px;font-size:12px}}\n      @media(max-width:420px){#fxAuthStatus{display:none}}
     `;
     document.head.appendChild(style);
 
