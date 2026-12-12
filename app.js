@@ -291,6 +291,10 @@
       score += 20;
       triggerReasons.push({ signal: 'REWARD_OR_PHISHING_CONTEXT', weight: 20, detail: 'Reward or lure language appears in a suspicious message context; verify the sender and destination independently.' });
     }
+    if (nlp.contextLabel === 'impersonation') {
+      score += 25;
+      triggerReasons.push({ signal: 'ACCOUNT_IMPERSONATION_CONTEXT', weight: 25, detail: 'Account or banking language is paired with a verification, lockout or link prompt. Verify through an official channel.' });
+    }
 
     if (nlp.credentialRequest) {
       score += 35;
