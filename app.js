@@ -579,7 +579,7 @@
     const totalFlagged = blocked + warned;
     const fpRate = totalFlagged > 0 ? (falsePositives / totalFlagged * 100) : 0;
     const detectionDenominator = logs.filter(t => t.verdict !== 'SAFE').length;
-    const detectionRate = detectionDenominator > 0 ? (caught / detectionDenominator * 100) : 0;
+    const detectionRate = detectionDenominator > 0 ? Math.min(100, caught / detectionDenominator * 100) : 0;
 
     return {
       tested: logs.length,
