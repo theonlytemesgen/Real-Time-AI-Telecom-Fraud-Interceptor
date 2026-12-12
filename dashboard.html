@@ -168,7 +168,7 @@
           <td>${t.type === 'call' ? 'Call' : 'SMS'}</td>
           <td>${FTI.escapeHTML(t.threatCategory || 'Safe')}</td>
           <td><strong style="color:${(t.riskScore || 0) >= 70 ? 'var(--red)' : (t.riskScore || 0) >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore || 0}/100</strong></td>
-          <td><span class="tag tag-${t.verdictClass}">${FTI.escapeHTML(t.verdict === 'BLOCKED' ? 'BLOCK RECOMMENDED' : t.verdict)}</span></td>
+          <td><span class="tag tag-${t.verdictClass}">${FTI.escapeHTML((t.verdict === 'BLOCKED' || t.verdict === 'BLOCK_RECOMMENDED') ? 'BLOCK RECOMMENDED' : t.verdict)}</span></td>
           <td style="font-size:12px">${FTI.escapeHTML(t.nlp ? t.nlp.language : '-')}</td>
           <td style="font-size:12px">${t.lineType || '-'}</td>
           <td><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></td>
