@@ -205,6 +205,18 @@
     document.getElementById('actionContainer').innerHTML =
       `<div style="font-size:13px;color:var(--text-dim)">Recommended Action: <strong style="color:${actionColor}">${result.recommended_action}</strong></div>`;
 
+    const thresholds = FTI.SCORING_CONFIG.thresholds;
+    const signalCount = (result.trigger_reasons || []).length;
+    document.getElementById('resultExplanation').innerHTML =
+      '<div class="section-label">How to interpret this result</div>' +
+      '<p style="font-size:13px;line-height:1.65;color:var(--text-dim)">' +
+      (signalCount
+        ? 'The configured rules matched ' + signalCount + ' signal(s). Review each signal below; related signals can overlap and add to the score.'
+        : 'No configured warning signals matched. That is not proof that the communication is legitimate.') +
+      '</p><p style="font-size:11px;color:var(--text-mute)">Prototype thresholds: review from ' + thresholds.warning +
+      '/100; high indicator from ' + thresholds.blockRecommended +
+      '/100. These are rule-based score bands, not calibrated fraud probabilities.</p>';
+
     // NLP Panel
     document.getElementById('nlpCard').style.display = 'block';
     document.getElementById('nlpContent').innerHTML = buildNLPPanel(result.nlp);
