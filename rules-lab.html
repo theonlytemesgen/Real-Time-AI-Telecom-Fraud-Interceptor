@@ -42,7 +42,7 @@
             <input type="text" class="form-input" id="ruleCondition" placeholder='keyword_match("pin","otp") AND velocity > 30'>
           </div>
           <div class="form-group" style="max-width:120px">
-            <label class="form-label">Threshold %</label>
+            <label class="form-label">Threshold (0–100)</label>
             <input type="number" class="form-input" id="ruleThreshold" value="65" min="0" max="100">
           </div>
         </div>
@@ -97,19 +97,19 @@
 
   <!-- GLOBAL THRESHOLD SLIDER -->
   <div class="card" style="margin-top:24px">
-    <div class="card-title">Global ML Confidence Threshold</div>
+    <div class="card-title">Global Heuristic Score Threshold</div>
     <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
       <div style="flex:1;min-width:200px">
-        <label class="form-label">Minimum model confidence to trigger action: <strong id="thresholdLabel" style="color:var(--teal)">50%</strong></label>
+        <label class="form-label">Minimum heuristic score for rule evaluation: <strong id="thresholdLabel" style="color:var(--teal)">50/100</strong></label>
         <input type="range" min="20" max="95" value="50" id="thresholdSlider" oninput="updateThreshold(this.value)" style="width:100%;accent-color:var(--teal);margin-top:8px">
       </div>
       <div style="display:flex;gap:8px">
-        <span class="tag tag-safe">ALLOW &lt; 35%</span>
-        <span class="tag tag-warning">WARN 35-69%</span>
-        <span class="tag tag-blocked">BLOCK ≥ 70%</span>
+        <span class="tag tag-safe">ALLOW &lt; 35/100</span>
+        <span class="tag tag-warning">WARN 35-69/100</span>
+        <span class="tag tag-blocked">BLOCK ≥ 70/100</span>
       </div>
     </div>
-    <div style="margin-top:14px;font-size:13px;color:var(--text-dim)">Adjusting this threshold affects the confidence required from the NLP model before a recommendation is made. Test changes in Shadow Mode first.</div>
+    <div style="margin-top:14px;font-size:13px;color:var(--text-dim)">This slider is a visual threshold reference only; it does not alter the detection engine. Use each rule's own threshold and condition in Shadow Mode.</div>
   </div>
 </div>
 
@@ -232,7 +232,7 @@
   }
 
   function updateThreshold(v) {
-    document.getElementById('thresholdLabel').textContent = v + '%';
+    document.getElementById('thresholdLabel').textContent = v + '/100';
   }
 
   renderRules();
