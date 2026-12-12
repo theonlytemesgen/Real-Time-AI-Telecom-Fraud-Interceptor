@@ -8,7 +8,7 @@ const cloud = fs.readFileSync(path.join(root, 'cloud.js'), 'utf8');
 const config = fs.readFileSync(path.join(root, 'supabase-config.js'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261212124159_fraudx_phase4_cloud_access.sql'), 'utf8');
 const upsertMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261212125152_fraudx_event_upsert_index.sql'), 'utf8');
-const adminMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261212130000_fraudx_admin_console.sql'), 'utf8');
+const adminMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261212163016_fraudx_admin_console.sql'), 'utf8');
 const admin = fs.readFileSync(path.join(root, 'admin.js'), 'utf8');
 
 test('cloud client uses the public publishable key, never a secret key', () => {
