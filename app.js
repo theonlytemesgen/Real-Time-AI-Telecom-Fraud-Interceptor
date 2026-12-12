@@ -522,7 +522,7 @@
 
     // Simulate caller history
     const history = Store.get(KEYS.traffic).filter(t => t.sender === tx.sender && t.id !== tx.id).slice(0, 10);
-    const priorFlags = history.filter(t => t.verdict === 'WARNING' || t.verdict === 'BLOCKED');
+    const priorFlags = history.filter(t => t.verdict === 'WARNING' || t.verdict === 'BLOCKED' || t.verdict === 'BLOCK_RECOMMENDED');
 
     // Cross-reference scam alerts
     const bl = Store.get(KEYS.blacklist);
