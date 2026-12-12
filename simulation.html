@@ -185,7 +185,7 @@
 
     // Verdict badge
     document.getElementById('verdictContainer').innerHTML =
-      `<div class="verdict-badge ${result.verdictClass}">${result.verdict}</div>`;
+      `<div class="verdict-badge ${result.verdictClass}">${FTI.escapeHTML(result.verdict)}</div>`;
 
     // Action
     const actionColor = result.recommended_action === 'BLOCK' ? 'var(--red)' : result.recommendedAction === 'WARN' ? 'var(--amber)' : 'var(--green)';
@@ -203,8 +203,8 @@
         <div class="trigger-item">
           <div class="trigger-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
           <div class="trigger-body">
-            <div class="trigger-signal">${t.signal} <span class="trigger-weight">+${t.weight}%</span></div>
-            <div class="trigger-detail">${t.detail}</div>
+            <div class="trigger-signal">${FTI.escapeHTML(t.signal)} <span class="trigger-weight">+${t.weight}%</span></div>
+            <div class="trigger-detail">${FTI.escapeHTML(t.detail)}</div>
           </div>
         </div>`).join('')
       : '<div class="empty-state">No triggers detected — communication appears safe.</div>';
@@ -265,7 +265,7 @@
     const contextMap = { benign: 'Benign', phishing: 'Phishing', credential_theft: 'Credential Theft', impersonation: 'Impersonation', pressure_tactic: 'Pressure Tactic' };
 
     let triggerChips = nlp.triggers.slice(0, 8).map(t =>
-      `<span class="tag tag-warning" style="margin:2px">${t.term} · ${t.weight}%</span>`).join('');
+      `<span class="tag tag-warning" style="margin:2px">${FTI.escapeHTML(t.term)} · ${t.weight}%</span>`).join('');
 
     return `
       <div class="nlp-panel">
@@ -297,9 +297,9 @@
         <tbody>
         ${logs.map(t => `<tr>
           <td style="font-size:12px;color:var(--text-mute)">${new Date(t.timestamp).toLocaleTimeString()}</td>
-          <td style="font-family:var(--mono);font-size:12px">${t.sender}</td>
+          <td style="font-family:var(--mono);font-size:12px">${FTI.escapeHTML(t.sender)}</td>
           <td>${t.type === 'call' ? 'Call' : 'SMS'}</td>
-          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.text || '-'}</td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${FTI.escapeHTML(t.text || '-')}</td>
           <td><strong style="color:${t.riskScore >= 70 ? 'var(--red)' : t.riskScore >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore}%</strong></td>
           <td><span class="tag tag-${t.verdictClass}">${t.verdict}</span></td>
           <td style="font-size:12px">${t.nlp ? t.nlp.language : '-'}</td>
