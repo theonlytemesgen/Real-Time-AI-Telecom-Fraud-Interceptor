@@ -118,3 +118,158 @@ The current report and blacklist policies are private to each user; they do not 
 5. Run manual browser QA on desktop and mobile, then add automated regression tests and accessibility checks.
 
 **Audit conclusion:** the repository is syntactically consistent and several important prototype defects have been corrected. The site is suitable for a clearly labeled demonstration and further development, but it must not be presented or used as a live telecom protection system yet.
+
+
+---
+
+## Phase 1 remediation update — 12 December 2026
+
+This section supersedes any earlier statements above that conflict with the current Phase 1 branch.
+
+**Implementation branch:** `fraudx-phase1-bugfixes`  
+**Review pull request:** [#1 — FraudX Phase 1 fixes](https://github.com/theonlytemesgen/Real-Time-AI-Telecom-Fraud-Interceptor/pull/1)  
+**Merge/deployment status:** The changes are on a separate branch and have not been merged into `main` or deployed.
+
+### Fixes made in Phase 1
+
+- Credential-request detection now recognizes the tested English, Amharic, Afaan Oromo, and Tigrinya PIN-request examples.
+- Negation is evaluated within its sentence, so a warning sentence cannot cancel a separate request sentence.
+- Latin-script keyword matching uses token boundaries; punctuation such as a colon no longer makes ordinary English text unknown.
+- Urgent money requests and account-lockout messages paired with suspicious links receive warning-level heuristic scores.
+- The two UI pages now read the engine's `recommended_action` property.
+- Automatic `syncToConsortium` calls were removed from simulation and CDR processing. Manual user-triggered additions on the demo-list page remain.
+- Ethiopian local and international mobile-number formats are normalized for report grouping, blacklist matching, and demo-watchlist lookup.
+- Existing traffic scores are recalculated through the current engine when a page initializes. Seed records are generated with engine-derived scores.
+- Case status is visible after review/resolution actions. Case summaries omit velocity when no velocity metadata exists.
+- Rules Lab evaluates a restricted set of supported expressions (keyword, velocity, line type, urgency count, and blacklist match). Unsupported expressions are rejected. Its output is limited to match counts because there is no labeled ground truth.
+- Synthetic IMSI, IMEI, and tower fields are explicitly labeled as synthetic demo metadata.
+- UI labels now describe block recommendations and heuristic scores rather than claiming that communications were blocked or that scores are probabilities.
+- The Report page no longer promises a +25% score boost from unverified reports. Unverified reports are grouped and displayed but do not increase risk scores or automatically blacklist senders.
+
+### Regression tests
+
+The repository now includes `tests/app.test.js`, `package.json`, and a GitHub Actions workflow.
+
+The latest recorded run for the Phase 1 branch executed `npm test` with **27 tests passed and 0 failed**. The suite covers the listed detection regressions, phone-number normalization, report grouping, Rules Lab condition evaluation, case-summary handling, action-property usage, removal of automatic synchronization, dashboard score recalculation, and syntax parsing of inline scripts in all eight HTML pages.
+
+### Current limitations and items not validated in this phase
+
+- The score remains an additive heuristic score from 0 to 100. It is not a calibrated probability and has no measured precision, recall, false-positive rate, Brier score, or reliability curve.
+- Amharic, Afaan Oromo, and Tigrinya phrase patterns are provisional and require native-speaker review.
+- Community reports remain unverified. A future reviewed/moderated workflow is required before report evidence can influence a sender's score.
+- The Supabase tables and RLS claims in the earlier audit were not independently rechecked during Phase 1. The frontend still uses browser `localStorage`; no Supabase login or persistence has been added.
+- Browser visual testing, real-device mobile/desktop testing, live deployment verification, and telecom integration testing were not performed in this phase.
+- FraudX still cannot intercept, block, or restrict real SMS, calls, phone numbers, or transactions.
+
+
+---
+
+## Phase 2 remediation update — 12 December 2026
+
+**Implementation branch:** `fraudx-phase1-bugfixes`  
+**Pull request:** [#1 — FraudX Phase 1 fixes](https://github.com/theonlytemesgen/Real-Time-AI-Telecom-Fraud-Interceptor/pull/1)  
+**Merge/deployment status:** Changes remain on the review branch; they have not been merged into `main` or deployed.
+
+### Phase 2 changes
+
+- Added a centralized, versioned scoring configuration (`SCORING_CONFIG`) for risk thresholds, signal weights, and velocity cutoffs. The values remain provisional and are not statistically calibrated.
+- Improved English negation handling so a caution later in a sentence does not cancel an earlier credential request, while a direct negated request such as “Don't send your PIN” is not treated as an active request.
+- Added exact evidence-sentence output for supported credential-request patterns, matched terms, review limitations, score components, and a scoring configuration version.
+- The analyzer now displays matched evidence and language-related limitations alongside its result.
+- JSON analysis output includes evidence sentences and review notes.
+- Block decisions are labelled consistently as **BLOCK RECOMMENDED**, not as an executed block. Existing case-history and table labels recognize the recommendation state.
+
+### Phase 2 validation
+
+GitHub Actions run [#29](https://github.com/theonlytemesgen/Real-Time-AI-Telecom-Fraud-Interceptor/actions/runs/48974642894) completed successfully. The regression suite reported **30 tests passed, 0 failed**, including the new negation, evidence/provenance, and scoring-configuration tests. The suite also checks JavaScript syntax in the eight HTML pages.
+
+### Remaining limitations
+
+- The scoring weights and thresholds have not been calibrated against a representative, independently labeled Ethiopian telecom dataset.
+- The output is a heuristic score, not a probability or measured fraud likelihood.
+- Amharic, Afaan Oromo, and Tigrinya phrase patterns still require review by fluent native speakers. No claim of full multilingual coverage is made.
+- Evidence sentences currently cover supported credential-request patterns; they are not a complete natural-language explanation for every possible signal.
+- No model training, dataset accuracy evaluation, Supabase connection, live telecom integration, or deployment was performed in Phase 2.
+
+
+---
+
+## Phase 3 remediation update — 12 December 2026
+
+**Scope:** Synthetic dataset preparation, reproducible evaluation and initial language-rule corrections. No ML model was trained.
+
+### New files and commands
+
+- `data/evaluation-cases.json`: 28 authored synthetic SMS examples, 14 provisionally labelled fraud and 14 benign. The set includes English, Amharic, Afaan Oromo and Tigrinya.
+- `scripts/evaluate.js`: reproducible evaluator reporting TP, FP, TN, FN, precision, recall, F1, accuracy and false-positive rate, overall and by intended language group. It also reports language-identification mismatches and case IDs for errors.
+- `DATASET_GUIDE.md`: documents the current dataset's provenance, limitations, future benchmark methodology and privacy safeguards.
+- `npm run evaluate`: runs the evaluator. GitHub Actions now runs both `npm test` and `npm run evaluate`.
+
+### Findings and targeted corrections
+
+The first run on the 28-example development set found one missed Amharic PIN suffix variant and confusion between Amharic/Tigrinya and between Oromo/English for short examples. The rules were updated to cover the observed Amharic suffix and to use additional provisional Tigrinya/Oromo language markers. Regression tests were added for these cases.
+
+### Latest synthetic development-set result
+
+The latest GitHub Actions run completed successfully. On this exact 28-example synthetic set, at the warning threshold of 35:
+
+- Overall: TP 14, FP 0, TN 14, FN 0.
+- Precision 100%, recall 100%, F1 100%, accuracy 100%, false-positive rate 0%.
+- Per-language groups: 16 English examples, 4 Amharic, 4 Afaan Oromo, and 4 Tigrinya; each group scored 100% on this set and all 4 language groups matched the expected language labels for these examples.
+- Regression tests and the synthetic evaluation command both completed successfully.
+
+**Critical interpretation:** These are not real-world accuracy figures. The dataset is very small, entirely synthetic, manually labelled, and was used to discover and tune rules. It is a development/regression set, not an independent locked test set. A 0% observed false-positive rate here does not imply a 0% real-world false-positive rate. The language examples and labels still require fluent native-speaker review.
+
+### Next requirements before ML or public accuracy claims
+
+- Build a substantially larger, independently reviewed dataset with realistic benign hard negatives and varied fraud patterns.
+- Have at least two fluent annotators label each non-English example and adjudicate disagreements.
+- Create separate development and locked test sets, preventing near-duplicate campaign/template leakage.
+- Report sample counts and uncertainty; mark small language groups as insufficient evidence.
+- Do not collect or publish private subscriber messages, phone numbers, OTPs, PINs, passwords, call recordings or identifiable telecom metadata without appropriate consent, safeguards and review.
+
+No Supabase connection, ML training, live telecom integration, blocking, or deployment was performed in Phase 3.
+
+
+---
+
+## Phase 4 remediation update — 12 December 2026
+
+**Scope:** Supabase project inspection, least-privilege access, browser authentication and account-scoped persistence. The changes remain on the draft review branch and have not been merged or deployed.
+
+### Supabase project and schema
+
+- Connected to the existing Supabase project named **FraudX** in the `eu-west-1` region, running PostgreSQL 17.
+- Inspected all five existing tables: `fraud_events`, `scam_reports`, `investigations`, `fraud_rules`, and `blacklist_entries`.
+- All five tables already had Row Level Security enabled and owner-scoped policies for the `authenticated` role.
+- The tables contained zero rows before and after the migration; no user records were migrated, overwritten or deleted.
+- Applied migration `20261212124159_fraudx_phase4_cloud_access`.
+- Revoked all table privileges from `anon`; granted only the required operations to `authenticated`. The reports table receives SELECT, INSERT and DELETE only.
+- Verified with `has_table_privilege`: `anon` cannot SELECT, INSERT or TRUNCATE `fraud_events`; `authenticated` can SELECT and INSERT but cannot TRUNCATE.
+- Updated the event verdict constraint to distinguish `BLOCK_RECOMMENDED` from an executed `BLOCKED` verdict, and added a per-user unique index for idempotent event upserts.
+- Supabase security issues check returned no warning-or-higher findings after the migration.
+
+### Website integration
+
+- Added `supabase-config.js` with the project URL and browser-safe publishable key. No secret/service key is included in frontend files.
+- Added `cloud.js`, loading the pinned Supabase JavaScript SDK v2.120.0 and providing email/password sign-up, sign-in, sign-out, account status and owner-scoped data loading.
+- Added account persistence for analyzed events, investigations, reports, custom rules and personal watchlist entries.
+- Cloud-loaded records are kept separate from browser-only demo records. Synthetic seed traffic and generated CDR records are not uploaded.
+- Raw analyzed SMS/call text is not saved to `fraud_events`. A report's message text is uploaded only when the user selects the explicit optional checkbox; the sender number and category are saved privately when a signed-in user submits a report.
+- Signing out removes cloud-loaded records from the local browser cache. Existing browser-only demo data remains local.
+- Added `SUPABASE_SETUP.md` with the data model, first-use instructions and privacy behavior.
+
+### Phase 4 validation
+
+GitHub Actions run [#71](https://github.com/theonlytemesgen/Real-Time-AI-Telecom-Fraud-Interceptor/actions/runs/48975717905) completed successfully:
+- Regression tests: **41 passed, 0 failed**.
+- Synthetic evaluation step completed successfully. Its existing 28-example development-set limitations still apply; its metrics are not production accuracy.
+- Cloud-module syntax, publishable-key use, opt-in report-text storage, synthetic-record exclusion and migration safeguards are covered by new tests.
+- All eight HTML pages were checked for the Supabase config and cloud module script references.
+
+### Remaining validation and limitations
+
+- The browser authentication flow has not yet been tested end-to-end with a newly created account. Email confirmation and the Supabase Auth Site URL / Redirect URL allow-list must match the actual website origin.
+- A real signed-in insert/read/update cycle has not been performed; the database remains empty.
+- No browser visual QA, live mobile/desktop QA, Vercel deployment, merge to `main`, live telecom connection, message interception or blocking was performed.
+- Reports and all other user data are private to each account under the current owner-scoped RLS policies; this does not create a shared community moderation feed.

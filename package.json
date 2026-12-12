@@ -1,0 +1,10 @@
+{
+  "name": "fraudx",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FraudX rule-based telecom fraud detection prototype",
+  "scripts": {
+    "test": "node --test",
+    "evaluate": "node scripts/evaluate.js"
+  }
+}

@@ -1,0 +1,23 @@
+name: FraudX regression tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main", "fraudx-phase1-bugfixes"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run regression tests
+        run: npm test
+      - name: Evaluate synthetic baseline dataset
+        run: npm run evaluate

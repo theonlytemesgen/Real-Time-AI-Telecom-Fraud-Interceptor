@@ -52,8 +52,16 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Display Name (optional)</label>
+          <label class="form-label">Display Name (optional; kept in this browser only)</label>
           <input type="text" class="form-input" id="reporterName" placeholder="Anonymous">
+        </div>
+
+        <div class="form-group" style="font-size:12px;color:var(--text-dim);line-height:1.5">
+          When signed in, the sender number and category are saved privately to your FraudX account. Report text is uploaded only if you select the optional checkbox below.
+          <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px">
+            <input type="checkbox" id="saveReportTextToCloud" style="margin-top:3px">
+            <span>Also save the message description in my private cloud report.</span>
+          </label>
         </div>
 
         <button class="btn btn-primary btn-block" onclick="submitScamReport()">
@@ -71,7 +79,7 @@
           </div>
           <div style="display:flex;gap:12px;align-items:flex-start">
             <div style="width:28px;height:28px;border-radius:50%;background:rgba(10,217,185,.12);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--teal);font-size:13px;flex-shrink:0">2</div>
-            <div style="font-size:14px;color:var(--text-dim)"><strong style="color:var(--text)">System stores</strong> the report locally in this browser as unverified.</div>
+            <div style="font-size:14px;color:var(--text-dim)"><strong style="color:var(--text)">System stores</strong> the report in this browser, and in your private account when you are signed in.</div>
           </div>
           <div style="display:flex;gap:12px;align-items:flex-start">
             <div style="width:28px;height:28px;border-radius:50%;background:rgba(10,217,185,.12);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--teal);font-size:13px;flex-shrink:0">3</div>
@@ -79,7 +87,7 @@
           </div>
           <div style="display:flex;gap:12px;align-items:flex-start">
             <div style="width:28px;height:28px;border-radius:50%;background:rgba(10,217,185,.12);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--teal);font-size:13px;flex-shrink:0">4</div>
-            <div style="font-size:14px;color:var(--text-dim)"><strong style="color:var(--text)">Risk scoring</strong> dynamically updates — future calls/SMS from this sender receive a +25% risk boost.</div>
+            <div style="font-size:14px;color:var(--text-dim)"><strong style="color:var(--text)">Report matching</strong> groups equivalent Ethiopian number formats. Reports remain unverified and do not increase risk scores or automatically blacklist a sender.</div>
           </div>
         </div>
       </div>
@@ -88,23 +96,25 @@
     <!-- REPORTS + BLACKLIST -->
     <div>
       <div class="card" style="margin-bottom:20px">
-        <div class="card-title">Community Reports</div>
+        <div class="card-title">My Reports</div>
         <div id="reportsList" style="max-height:300px;overflow-y:auto"></div>
       </div>
 
       <div class="card">
-        <div class="card-title">Local Demonstration Watchlist</div>
+        <div class="card-title">My Watchlist</div>
         <div id="blacklistTable"></div>
       </div>
     </div>
   </div>
 </div>
 
+<script src="supabase-config.js"></script>
+<script src="cloud.js"></script>
 <script src="app.js"></script>
 <script>
   FTI.init('report.html');
 
-  function submitScamReport() {
+  async function submitScamReport() {
     const number = document.getElementById('reportNumber').value.trim();
     const category = document.getElementById('reportCategory').value;
     const type = document.getElementById('reportType').value;
@@ -115,7 +125,7 @@
       alert('Please enter the sender number and a description.');
       return;
     }
-    if (!/^\+?[0-9\s()-]{7,20}$/.test(number)) {
+    if (!FTI.isValidPhoneNumber(number)) {
       alert('Enter a valid phone-number format (7–20 digits, with an optional + prefix).');
       return;
     }
@@ -125,11 +135,20 @@
     }
 
     const result = FTI.submitReport({ number, category, type, messageText, reporterName });
+    const saveTextToCloud = document.getElementById('saveReportTextToCloud').checked;
+    let cloudResult = { saved: false };
+    if (FTI.Cloud) {
+      try { cloudResult = await FTI.Cloud.saveReport(result, saveTextToCloud); }
+      catch (error) { console.error('Cloud report save failed:', error); }
+    }
 
     // Show confirmation
     const confirmEl = document.createElement('div');
     confirmEl.style.cssText = 'position:fixed;top:80px;right:24px;background:var(--bg-card);border:1px solid var(--teal);border-radius:10px;padding:16px 24px;z-index:300;box-shadow:var(--shadow);animation:slideIn .3s ease';
-    confirmEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span style="color:var(--teal);font-weight:600">Report submitted! ${result.reportCount} total report(s) for this number.</span></div>`;
+    const confirmationText = cloudResult.saved
+      ? 'Report saved to your private FraudX account.'
+      : 'Report saved in this browser only. Sign in before submitting to save it to your account.';
+    confirmEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span style="color:var(--teal);font-weight:600">${FTI.escapeHTML(confirmationText)} ${result.reportCount} report(s) for this number in this browser.</span></div>`;
     document.body.appendChild(confirmEl);
     setTimeout(() => confirmEl.remove(), 3500);
 
@@ -184,6 +203,7 @@
 
   renderReports();
   renderBlacklist();
+  if (FTI.Cloud) FTI.Cloud.onChange(() => { renderReports(); renderBlacklist(); });
 </script>
 </body>
 </html>

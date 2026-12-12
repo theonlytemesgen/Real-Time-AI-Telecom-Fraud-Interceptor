@@ -114,6 +114,8 @@
   </div>
 </div>
 
+<script src="supabase-config.js"></script>
+<script src="cloud.js"></script>
 <script src="app.js"></script>
 <script>
   FTI.init('simulation.html');
@@ -189,9 +191,9 @@
       `<div class="verdict-badge ${result.verdictClass}">${FTI.escapeHTML(result.verdict)}</div>`;
 
     // Action
-    const actionColor = result.recommended_action === 'BLOCK' ? 'var(--red)' : result.recommendedAction === 'WARN' ? 'var(--amber)' : 'var(--green)';
+    const actionColor = result.recommended_action === 'BLOCK' ? 'var(--red)' : result.recommended_action === 'WARN' ? 'var(--amber)' : 'var(--green)';
     document.getElementById('actionContainer').innerHTML =
-      `<div style="font-size:13px;color:var(--text-dim)">Recommended Action: <strong style="color:${actionColor}">${result.recommendedAction}</strong></div>`;
+      `<div style="font-size:13px;color:var(--text-dim)">Recommended Action: <strong style="color:${actionColor}">${result.recommended_action}</strong></div>`;
 
     // NLP Panel
     document.getElementById('nlpCard').style.display = 'block';
@@ -204,7 +206,7 @@
         <div class="trigger-item">
           <div class="trigger-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
           <div class="trigger-body">
-            <div class="trigger-signal">${FTI.escapeHTML(t.signal)} <span class="trigger-weight">+${t.weight}%</span></div>
+            <div class="trigger-signal">${FTI.escapeHTML(t.signal)} <span class="trigger-weight">+ ${t.weight} pts</span></div>
             <div class="trigger-detail">${FTI.escapeHTML(t.detail)}</div>
           </div>
         </div>`).join('')
@@ -228,16 +230,15 @@
       triggers: result.trigger_reasons
     };
     FTI.Store.push(FTI.KEYS.traffic, record);
+    if (FTI.Cloud) FTI.Cloud.saveTraffic(record).catch(error => console.error('Cloud event save failed:', error));
 
     // Auto-generate case if > 70%
     if (result.risk_score >= 70) {
       const caseData = FTI.generateCase(record);
-      if (caseData) FTI.Store.push(FTI.KEYS.investigations, caseData);
-    }
-
-    // Sync to consortium if blocked
-    if (result.recommendedAction === 'BLOCK') {
-      FTI.syncToConsortium(sender, result.risk_score, 'flagged_fraud_signal');
+      if (caseData) {
+        FTI.Store.push(FTI.KEYS.investigations, caseData);
+        if (FTI.Cloud) FTI.Cloud.saveInvestigation(caseData).catch(error => console.error('Cloud case save failed:', error));
+      }
     }
 
     renderRecentTable();
@@ -256,7 +257,7 @@
           stroke-linecap="round" style="transition:stroke-dashoffset 1s ease"/>
       </svg>
       <div class="gauge-label">
-        <div class="gauge-value" style="color:${color}">${score}<span style="font-size:18px">%</span></div>
+        <div class="gauge-value" style="color:${color}">${score}<span style="font-size:18px">/100</span></div>
         <div class="gauge-unit">Risk Score</div>
       </div>`;
   }
@@ -266,7 +267,7 @@
     const contextMap = { benign: 'Benign', phishing: 'Phishing', credential_theft: 'Credential Theft', impersonation: 'Impersonation', pressure_tactic: 'Pressure Tactic' };
 
     let triggerChips = nlp.triggers.slice(0, 8).map(t =>
-      `<span class="tag tag-warning" style="margin:2px">${FTI.escapeHTML(t.term)} · ${t.weight}%</span>`).join('');
+      `<span class="tag tag-warning" style="margin:2px">${FTI.escapeHTML(t.term)} · ${t.weight} pts</span>`).join('');
 
     return `
       <div class="nlp-panel">
@@ -283,6 +284,12 @@
         </div>
         <div class="section-label">Detected Fraud Terms (${nlp.triggerCount})</div>
         <div style="display:flex;flex-wrap:wrap;gap:4px">${triggerChips || '<span style="color:var(--text-mute);font-size:13px">No fraud terms detected.</span>'}</div>
+        <div class="section-label" style="margin-top:14px">Evidence Used</div>
+        <ul style="margin:6px 0 0;padding-left:20px;color:var(--text-dim);font-size:13px">
+          ${(nlp.evidenceSentences || []).map(sentence => `<li>${FTI.escapeHTML(sentence)}</li>`).join('') || '<li>No exact credential-request sentence matched.</li>'}
+        </ul>
+        ${(nlp.reviewNotes || []).length ? `<div style="margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:8px;color:var(--text-dim);font-size:12px"><strong>Limitations:</strong> ${nlp.reviewNotes.map(note => FTI.escapeHTML(note)).join(' ')}</div>` : ''}
+        <div style="margin-top:10px;color:var(--text-mute);font-size:11px">Risk score is a heuristic score out of 100, not a fraud probability.</div>
       </div>`;
   }
 
@@ -301,8 +308,8 @@
           <td style="font-family:var(--mono);font-size:12px">${FTI.escapeHTML(t.sender)}</td>
           <td>${t.type === 'call' ? 'Call' : 'SMS'}</td>
           <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${FTI.escapeHTML(t.text || '-')}</td>
-          <td><strong style="color:${t.riskScore >= 70 ? 'var(--red)' : t.riskScore >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore}%</strong></td>
-          <td><span class="tag tag-${t.verdictClass}">${t.verdict === 'BLOCKED' ? 'BLOCK RECOMMENDED' : t.verdict}</span></td>
+          <td><strong style="color:${t.riskScore >= 70 ? 'var(--red)' : t.riskScore >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore}/100</strong></td>
+          <td><span class="tag tag-${t.verdictClass}">${(t.verdict === 'BLOCKED' || t.verdict === 'BLOCK_RECOMMENDED') ? 'BLOCK RECOMMENDED' : t.verdict}</span></td>
           <td style="font-size:12px">${t.nlp ? t.nlp.language : '-'}</td>
         </tr>`).join('')}
         </tbody>
@@ -310,6 +317,7 @@
   }
 
   renderRecentTable();
+  if (FTI.Cloud) FTI.Cloud.onChange(() => renderRecentTable());
 </script>
 </body>
 </html>

@@ -11,7 +11,7 @@
 <div class="container wide">
   <div class="page-header">
     <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg> FraudX Dashboard</h1>
-    <div class="subtitle">Browser-local demonstration records only. Metrics are not live network telemetry.</div>
+    <div class="subtitle">Your signed-in records appear alongside browser-only synthetic demo data. Metrics are not live network telemetry.</div>
   </div>
 
   <!-- SUMMARY STATS -->
@@ -24,7 +24,7 @@
     <div class="stat-card" style="--accent:var(--red)">
       <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
       <div class="stat-value" id="dBlocked">0</div>
-      <div class="stat-label">Recommended Blocks</div>
+      <div class="stat-label">Block Recommended</div>
     </div>
     <div class="stat-card" style="--accent:var(--amber)">
       <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
@@ -94,6 +94,8 @@
   <div id="drawerContent"></div>
 </div>
 
+<script src="supabase-config.js"></script>
+<script src="cloud.js"></script>
 <script src="app.js"></script>
 <script>
   FTI.init('dashboard.html');
@@ -159,7 +161,7 @@
       <table class="data-table">
         <thead><tr>
           <th>Timestamp</th><th>Sender</th><th>Type</th><th>Threat Category</th>
-          <th>Risk</th><th>Verdict</th><th>Language</th><th>Line Type</th><th></th>
+          <th>Risk Score</th><th>Verdict</th><th>Language</th><th>Line Type</th><th></th>
         </tr></thead>
         <tbody>
         ${logs.map(t => `<tr style="cursor:pointer" onclick="openDrawer('${t.id}')">
@@ -167,8 +169,8 @@
           <td style="font-family:var(--mono);font-size:12px">${FTI.escapeHTML(t.sender)}</td>
           <td>${t.type === 'call' ? 'Call' : 'SMS'}</td>
           <td>${FTI.escapeHTML(t.threatCategory || 'Safe')}</td>
-          <td><strong style="color:${(t.riskScore || 0) >= 70 ? 'var(--red)' : (t.riskScore || 0) >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore || 0}%</strong></td>
-          <td><span class="tag tag-${t.verdictClass}">${FTI.escapeHTML(t.verdict === 'BLOCKED' ? 'BLOCK RECOMMENDED' : t.verdict)}</span></td>
+          <td><strong style="color:${(t.riskScore || 0) >= 70 ? 'var(--red)' : (t.riskScore || 0) >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore || 0}/100</strong></td>
+          <td><span class="tag tag-${t.verdictClass}">${FTI.escapeHTML((t.verdict === 'BLOCKED' || t.verdict === 'BLOCK_RECOMMENDED') ? 'BLOCK RECOMMENDED' : t.verdict)}</span></td>
           <td style="font-size:12px">${FTI.escapeHTML(t.nlp ? t.nlp.language : '-')}</td>
           <td style="font-size:12px">${t.lineType || '-'}</td>
           <td><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></td>
@@ -193,7 +195,7 @@
         <div class="trigger-item">
           <div class="trigger-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
           <div class="trigger-body">
-            <div class="trigger-signal">${FTI.escapeHTML(t.signal)} <span class="trigger-weight">+${t.weight}%</span></div>
+            <div class="trigger-signal">${FTI.escapeHTML(t.signal)} <span class="trigger-weight">+ ${t.weight} pts</span></div>
             <div class="trigger-detail">${FTI.escapeHTML(t.detail)}</div>
           </div>
         </div>`).join('');
@@ -210,7 +212,7 @@
     document.getElementById('drawerContent').innerHTML = `
       <div style="margin-bottom:20px">
         <div class="section-label">Verdict</div>
-        <div class="verdict-badge ${tx.verdictClass}" style="font-size:14px">${tx.verdict} — ${tx.riskScore}% Risk</div>
+        <div class="verdict-badge ${tx.verdictClass}" style="font-size:14px">${tx.verdict} — ${tx.riskScore}/100 risk score</div>
       </div>
 
       <div style="margin-bottom:20px">
@@ -219,15 +221,15 @@
       </div>
 
       <div style="margin-bottom:20px">
-        <div class="section-label">Network Metadata (CDR)</div>
+        <div class="section-label">Synthetic Demo Metadata — Not Real Network Data</div>
         <dl class="kv-list">
           <dt>Sender</dt><dd>${FTI.escapeHTML(tx.sender)}</dd>
           <dt>Line Type</dt><dd>${FTI.escapeHTML(tx.lineType || 'unknown')}</dd>
           <dt>Type</dt><dd>${tx.type === 'call' ? 'Voice Call' : 'SMS'}</dd>
           <dt>Duration</dt><dd>${tx.duration !== null ? tx.duration + 's' : 'N/A'}</dd>
-          <dt>IMSI</dt><dd>${imsi}</dd>
-          <dt>IMEI</dt><dd>${imei}</dd>
-          <dt>Cell Tower</dt><dd>${tower}</dd>
+          <dt>Synthetic IMSI</dt><dd>${imsi}</dd>
+          <dt>Synthetic IMEI</dt><dd>${imei}</dd>
+          <dt>Synthetic Cell Tower</dt><dd>${tower}</dd>
           <dt>Velocity/hr</dt><dd>${tx.velocity || 0}</dd>
           <dt>Timestamp</dt><dd>${new Date(tx.timestamp).toISOString()}</dd>
         </dl>
@@ -252,7 +254,7 @@
       <div style="margin-bottom:20px">
         <div class="section-label">Recommended Mitigation</div>
         <div style="background:var(--bg-1);border-radius:8px;padding:14px;font-size:13px;color:var(--text-dim);line-height:1.6">
-          ${tx.verdictClass === 'blocked' ? 'Block communication, add sender to watchlist, notify subscriber via SMS: "Potential fraud attempt blocked. Do not share PIN/OTP." Escalate to Tier-2 analyst.' :
+          ${tx.verdictClass === 'blocked' ? 'Recommend urgent human review. This prototype cannot block communications or notify subscribers.' :
             tx.verdictClass === 'warning' ? 'Allow with warning, monitor sender for 24h, log for pattern review. Send precautionary notification.' :
             'Allow communication. No action required.'}
         </div>
@@ -268,6 +270,7 @@
   renderStats();
   renderCharts();
   renderTable();
+  if (FTI.Cloud) FTI.Cloud.onChange(() => { renderStats(); renderCharts(); renderTable(); });
 </script>
 </body>
 </html>

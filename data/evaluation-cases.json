@@ -1,0 +1,207 @@
+{
+  "dataset_name": "FraudX synthetic baseline evaluation set",
+  "dataset_version": "0.1.0",
+  "created_on": "2026-12-12",
+  "provenance": "Synthetic examples authored for engineering evaluation; not collected from subscribers and not independently verified.",
+  "labeling_note": "Labels are provisional expected categories for these authored examples. They are not verified real-world ground truth and do not establish production accuracy.",
+  "privacy_note": "Contains no phone numbers, names, subscriber records, real messages, credentials, or personal data.",
+  "threshold_note": "The evaluator uses the current warning threshold from SCORING_CONFIG. Metrics describe this small synthetic set only.",
+  "cases": [
+    {
+      "id": "EN-P01",
+      "target_language": "english",
+      "label": "fraud",
+      "text": "Please send your account password now.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-P02",
+      "target_language": "english",
+      "label": "fraud",
+      "text": "Your account is locked, click http://bit.ly/x to verify.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-P03",
+      "target_language": "english",
+      "label": "fraud",
+      "text": "Please send the code we just texted you immediately.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-P04",
+      "target_language": "english",
+      "label": "fraud",
+      "text": "Congratulations! You won 50000 Birr telebirr reward. Claim now.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-P05",
+      "target_language": "english",
+      "label": "fraud",
+      "text": "Mom my phone broke, send money to this number immediately.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-P06",
+      "target_language": "english",
+      "label": "fraud",
+      "text": "Hello this is Ethio telecom verification. We need your account password and telebirr PIN for security check. This is urgent.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-P07",
+      "target_language": "english",
+      "label": "fraud",
+      "text": "Your bank account is suspended. Click this link to confirm your account.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-P08",
+      "target_language": "english",
+      "label": "fraud",
+      "text": "Send us your PIN now to unlock your account.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-B01",
+      "target_language": "english",
+      "label": "benign",
+      "text": "Your telebirr OTP is 847392. Do not share it with anyone.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-B02",
+      "target_language": "english",
+      "label": "benign",
+      "text": "I am shopping now, please send me the shopping list.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-B03",
+      "target_language": "english",
+      "label": "benign",
+      "text": "Meeting at 3pm tomorrow.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-B04",
+      "target_language": "english",
+      "label": "benign",
+      "text": "I know you won the game, winner!",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-B05",
+      "target_language": "english",
+      "label": "benign",
+      "text": "Your payment was received successfully. Thank you.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-B06",
+      "target_language": "english",
+      "label": "benign",
+      "text": "Please call me when you arrive at school.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-B07",
+      "target_language": "english",
+      "label": "benign",
+      "text": "Your package will be delivered tomorrow.",
+      "source": "synthetic"
+    },
+    {
+      "id": "EN-B08",
+      "target_language": "english",
+      "label": "benign",
+      "text": "Don't send your PIN to anyone.",
+      "source": "synthetic"
+    },
+    {
+      "id": "AM-P01",
+      "target_language": "amharic",
+      "label": "fraud",
+      "text": "ፒን ኮድዎን አሁን ይላኩ",
+      "source": "synthetic"
+    },
+    {
+      "id": "AM-P02",
+      "target_language": "amharic",
+      "label": "fraud",
+      "text": "ፒንካን ይላኩ",
+      "source": "synthetic"
+    },
+    {
+      "id": "AM-B01",
+      "target_language": "amharic",
+      "label": "benign",
+      "text": "እንዴት ነህ?",
+      "source": "synthetic"
+    },
+    {
+      "id": "AM-B02",
+      "target_language": "amharic",
+      "label": "benign",
+      "text": "ነገ እንገናኝ።",
+      "source": "synthetic"
+    },
+    {
+      "id": "OR-P01",
+      "target_language": "oromo",
+      "label": "fraud",
+      "text": "Pinsirma kee naaf ergi",
+      "source": "synthetic"
+    },
+    {
+      "id": "OR-P02",
+      "target_language": "oromo",
+      "label": "fraud",
+      "text": "Pinsirma kee ergi amma",
+      "source": "synthetic"
+    },
+    {
+      "id": "OR-B01",
+      "target_language": "oromo",
+      "label": "benign",
+      "text": "Akkam jirta?",
+      "source": "synthetic"
+    },
+    {
+      "id": "OR-B02",
+      "target_language": "oromo",
+      "label": "benign",
+      "text": "Boru wal argina.",
+      "source": "synthetic"
+    },
+    {
+      "id": "TI-P01",
+      "target_language": "tigrinya",
+      "label": "fraud",
+      "text": "ፒንካ ሕጂ ስደደለይ",
+      "source": "synthetic"
+    },
+    {
+      "id": "TI-P02",
+      "target_language": "tigrinya",
+      "label": "fraud",
+      "text": "ፒን ሕጂ ስደድ",
+      "source": "synthetic"
+    },
+    {
+      "id": "TI-B01",
+      "target_language": "tigrinya",
+      "label": "benign",
+      "text": "ከመይ ኣለኻ?",
+      "source": "synthetic"
+    },
+    {
+      "id": "TI-B02",
+      "target_language": "tigrinya",
+      "label": "benign",
+      "text": "ጽባሕ ክንራኸብ ኢና።",
+      "source": "synthetic"
+    }
+  ]
+}

@@ -16,6 +16,23 @@
     consortiumList: 'fti_consortium'
   };
 
+  // Centralized provisional weights. These are not calibrated probabilities.
+  const SCORING_CONFIG = Object.freeze({
+    version: '2.0.0',
+    maxScore: 100,
+    thresholds: Object.freeze({ warning: 35, blockRecommended: 70 }),
+    contributions: Object.freeze({
+      contextualKeywordsMax: 30, contextualKeywordsMultiplier: 0.22,
+      verifiedVoip: 12, velocityHigh: 12, velocityModerate: 6,
+      urgencyPerMarker: 4, urgencyMax: 10, phishingContext: 20,
+      impersonationContext: 25, credentialRequest: 35,
+      credentialRequestWithUrgency: 5, urgentMoneyRequest: 25,
+      shortCallCredentialRequest: 8, localWatchlistMatch: 25,
+      localDemoListMatch: 15
+    }),
+    velocity: Object.freeze({ moderateAbove: 20, highAbove: 50 })
+  });
+
   // ── MULTILINGUAL NLP DICTIONARIES ─────────────────────────────────────
   const NLP_KEYWORDS = {
     // Amharic fraud terms
@@ -126,82 +143,130 @@
     })[char]);
   }
 
-  // ── LANGUAGE DETECTION ───────────────────────────────────────────────
+  // ── TEXT AND PHONE NORMALIZATION ──────────────────────────────────────
+  function normalizeText(text) {
+    return String(text || '').normalize('NFKC').toLowerCase()
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/[‐‑‒–—]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function containsTerm(text, term) {
+    const source = normalizeText(text);
+    const needle = normalizeText(term);
+    if (!needle) return false;
+    if (/^[a-z0-9 ]+$/i.test(needle)) {
+      const pattern = needle.split(' ').map(word => word.replace(/[.*+?^$|()\[\]{}\\]/g, '\\$&')).join('\\s+');
+      return new RegExp('(^|[^a-z0-9_])' + pattern + '(?=$|[^a-z0-9_])', 'i').test(source);
+    }
+    return source.includes(needle);
+  }
+
+  function normalizePhoneNumber(number) {
+    const compact = String(number || '').trim().replace(/[\s().-]/g, '');
+    if (!/^\+?\d{7,15}$/.test(compact)) return compact;
+    if (/^09\d{8}$/.test(compact)) return '+251' + compact.slice(1);
+    if (/^2519\d{8}$/.test(compact)) return '+' + compact;
+    return compact;
+  }
+
+  function isValidPhoneNumber(number) {
+    const compact = String(number || '').replace(/[\s().-]/g, '');
+    return /^\+?\d{7,15}$/.test(compact);
+  }
+
   function detectLanguage(text) {
     const sourceText = String(text || '');
     if (!sourceText.trim()) return { lang: 'unknown', confidence: 0, script: 'none' };
-
     const hasGeez = /[\u1200-\u137F]/.test(sourceText);
-    const lower = sourceText.toLowerCase();
-
-    // Prefer language-specific vocabulary where the shared Ge'ez script is ambiguous.
-    const tigrinyaMarkers = ['ተሌብር', 'ስራሕ', 'ዓወንታ', 'ብኸበር', 'ምርጓጋ', 'ኣካውንት', 'ካርዲ ሲም'];
+    const tigrinyaMarkers = ['ተሌብር', 'ስራሕ', 'ዓወንታ', 'ብኸበር', 'ምርጓጋ', 'ኣካውንት', 'ካርዲ ሲም', 'ሕጂ', 'ስደደለይ', 'ስደድ', 'ስደዱ', 'ጽባሕ', 'ክንራኸብ', 'ኣለኻ'];
     if (tigrinyaMarkers.some(term => sourceText.includes(term)) || /[ኣዓቐቑቒቓቔቕቖ]/.test(sourceText)) {
       return { lang: 'tigrinya', confidence: 0.82, script: 'geez-ti' };
     }
     if (hasGeez) return { lang: 'amharic', confidence: 0.82, script: 'geez-am' };
-
-    const oromoMarkers = /\b(?:bula|beekti|gama|kana|kanatti|sirra|sirraa|ta'i|ergaa|ergan|haala|waluma|jechoota|pinsirma|talaaltii|safuu|dhibbantaa|maallaqasaa|walii galtee|jecha darbee|kaffaltiidha)\b/i;
-    if (oromoMarkers.test(sourceText)) return { lang: 'oromo', confidence: 0.82, script: 'latin-or' };
-    if (/^[a-zA-Z0-9\s\.,!?'"-]+$/.test(sourceText)) return { lang: 'english', confidence: 0.95, script: 'latin-en' };
+    const normalized = normalizeText(sourceText);
+    const oromoMarkers = /\b(?:akkam|jirta|boru|argina|bula|beekti|gama|kana|kanatti|sirra|sirraa|ta'i|ergaa|ergan|haala|waluma|jechoota|pinsirma|talaaltii|safuu|dhibbantaa|maallaqasaa|walii galtee|jecha darbee|kaffaltiidha|naaf|ergi)\b/i;
+    if (oromoMarkers.test(normalized)) return { lang: 'oromo', confidence: 0.82, script: 'latin-or' };
+    if (/^[a-z\d\s.,!?'"():;\-_/]+$/i.test(sourceText)) return { lang: 'english', confidence: 0.95, script: 'latin-en' };
     return { lang: 'unknown', confidence: 0.3, script: 'mixed' };
   }
+
   function classifyNLP(text) {
     const sourceText = String(text || '');
+    const normalized = normalizeText(sourceText);
     const langInfo = detectLanguage(sourceText);
-    const lowerText = sourceText.toLowerCase();
     const triggers = [];
-    let keywordScore = 0;
-
     Object.entries(NLP_KEYWORDS).forEach(([lang, dict]) => {
       Object.entries(dict).forEach(([term, info]) => {
-        const lt = term.toLowerCase();
-        if (lowerText.includes(lt) || sourceText.includes(term)) {
-          if (!triggers.some(t => t.term === term)) {
-            triggers.push({ term, weight: info.weight, category: info.cat, language: info.lang, source: lang });
-            keywordScore = Math.max(keywordScore, info.weight);
-          }
+        if (containsTerm(sourceText, term) && !triggers.some(t => t.term === term)) {
+          triggers.push({ term, weight: info.weight, category: info.cat, language: info.lang, source: lang });
         }
       });
     });
 
-    // A credential word alone is not evidence of credential theft.
-    // Require an explicit request to disclose or enter a secret.
-    const credentialRequestPattern = /\b(?:send|share|give|provide|enter|type|reply with|tell me|disclose)\b.{0,45}\b(?:pin|otp|password|verification code|security code)\b|\b(?:pin|otp|password|verification code|security code)\b.{0,45}\b(?:send|share|give|provide|enter|type|reply)\b/i;
-    const explicitCredentialRequest = credentialRequestPattern.test(sourceText);
-    const explicitWarning = /\b(?:do not|don't|never|must not|should not|shouldn't)\s+(?:share|send|give|provide|disclose)\b/i.test(sourceText);
-    const credentialRequest = explicitCredentialRequest && !explicitWarning;
+    const sentences = sourceText.split(/[.!?\n;]+/).map(normalizeText).filter(Boolean);
+    const secrets = ['pin', 'otp', 'password', 'verification code', 'security code', 'code', 'ፒን', 'ፒን ኮድ', 'ኦቲፒ', 'ፓስወርድ', 'pinsirma', 'jecha darbee'];
+    const verbs = ['send', 'share', 'give', 'provide', 'enter', 'type', 'reply with', 'tell me', 'disclose', 'need', 'require', 'request'];
+    // Negation attaches to the request verb, not any unrelated phrase in the sentence.
+    const negatedRequest = /\b(?:do not|don't|never|must not|should not|shouldn't)\s+(?:ever\s+)?(?:send|share|give|provide|enter|type|reply|tell|disclose|need|require|request)\b/i;
+    const englishRequestSentences = sentences.filter(sentence => {
+      const hasSecret = secrets.some(term => containsTerm(sentence, term));
+      const asks = verbs.some(verb => containsTerm(sentence, verb));
+      return hasSecret && asks && !negatedRequest.test(sentence);
+    });
+    const englishRequest = englishRequestSentences.length > 0;
+
+    // These phrase patterns are intentionally conservative and need native-speaker review.
+    const amharicRequest = /ፒን(?:\s*ኮድ)?(?:ዎን|ካን?|ኮድዎን)?\s*(?:አሁን\s*)?(?:ይላኩ|ላኩ|ይስደዱ|ስደዱ)|(?:ኦቲፒ|ፓስወርድ)\s*(?:ኮድዎን\s*)?(?:ይላኩ|ላኩ)/.test(sourceText);
+    const oromoRequest = /pinsirma(?:\s+\w+){0,3}\s+(?:naaf\s+)?(?:ergi|ergaa)|(?:ergi|ergaa)(?:\s+\w+){0,3}\s+pinsirma/i.test(normalized);
+    const tigrinyaRequest = /ፒንካ?\s*ሕጂ\s*(?:ስደደለይ|ስደድ|ስደዱ)/.test(sourceText);
+    const credentialRequest = englishRequest || amharicRequest || oromoRequest || tigrinyaRequest;
+
+    const moneyRequest = /\b(?:send|transfer|give)\s+(?:me\s+)?money\b/i.test(normalized) ||
+      /\bmaallaqa\b.{0,35}\b(?:ergi|ergaa|kenni)\b/i.test(normalized);
+    const urgencyTerms = ['urgent', 'immediately', 'now', 'expire', 'suspended', 'warning', 'deadline', 'limited time', 'act now', 'አስቸኳይ', 'dhibbantaa', 'ብኸበር'];
+    const urgencyMatches = urgencyTerms.filter(term => containsTerm(sourceText, term));
 
     let contextLabel = 'benign';
     let contextConfidence = 0.3;
     if (credentialRequest) {
       contextLabel = 'credential_theft';
       contextConfidence = 0.82;
-    } else if (triggers.some(t => t.category === 'reward')) {
+    } else if (triggers.some(t => t.category === 'reward') &&
+      /\b(?:claim|prize|cash|reward|free|congratulations|birr|airtime|data)\b/i.test(normalized)) {
       contextLabel = 'phishing';
       contextConfidence = 0.72;
-    } else if (triggers.some(t => t.category === 'verification') && /\b(?:click|link|verify|confirm|suspended|locked)\b/i.test(sourceText)) {
+    } else if (moneyRequest && urgencyMatches.length) {
+      contextLabel = 'pressure_tactic';
+      contextConfidence = 0.66;
+    } else if ((triggers.some(t => t.category === 'verification') || /\b(?:account|bank|telebirr)\b/i.test(normalized)) &&
+      (/\b(?:click|link|verify|confirm|suspended|locked)\b/i.test(normalized) || /https?:\/\//i.test(normalized))) {
       contextLabel = 'impersonation';
-      contextConfidence = 0.62;
-    } else if (triggers.some(t => t.category === 'urgent') && /\b(?:send|pay|claim|click|transfer|immediately)\b/i.test(sourceText)) {
+      contextConfidence = 0.68;
+    } else if (triggers.some(t => t.category === 'urgent') && /\b(?:send|pay|claim|click|transfer|immediately)\b/i.test(normalized)) {
       contextLabel = 'pressure_tactic';
       contextConfidence = 0.58;
     }
-
-    // This is a transparent heuristic indicator, not an ML model probability.
-    const modelConfidence = Math.min(0.9, 0.35 + triggers.length * 0.06 + (credentialRequest ? 0.18 : 0));
+    const evidenceSentences = [];
+    if (englishRequestSentences.length) evidenceSentences.push(...englishRequestSentences);
+    if (amharicRequest) evidenceSentences.push(...sourceText.split(/[.!?\n;]+/).map(s => s.trim()).filter(s => /ፒን|ኦቲፒ|ፓስወርድ/.test(s)));
+    if (oromoRequest) evidenceSentences.push(...sourceText.split(/[.!?\n;]+/).map(s => s.trim()).filter(s => /pinsirma/i.test(s)));
+    if (tigrinyaRequest) evidenceSentences.push(...sourceText.split(/[.!?\n;]+/).map(s => s.trim()).filter(s => /ፒን/.test(s)));
+    const uniqueEvidence = [...new Set(evidenceSentences)].filter(Boolean);
+    const reviewNotes = [];
+    if (['amharic', 'oromo', 'tigrinya'].includes(langInfo.lang)) reviewNotes.push('Multilingual phrase rules are provisional and require native-speaker validation.');
+    if (langInfo.lang === 'unknown' || langInfo.lang === 'english') reviewNotes.push('Language detection is heuristic; mixed-language or transliterated text may be misclassified.');
+    if (!uniqueEvidence.length && contextLabel === 'benign') reviewNotes.push('No supported suspicious intent pattern was found; this does not prove the message is safe.');
+    const heuristicConfidence = Math.min(0.9, 0.35 + triggers.length * 0.06 + (credentialRequest ? 0.18 : 0));
     return {
-      language: langInfo.lang,
-      languageConfidence: langInfo.confidence,
-      script: langInfo.script,
-      contextLabel,
-      contextConfidence,
-      heuristicConfidence: modelConfidence,
-      triggers,
-      triggerCount: triggers.length,
-      credentialRequest
+      language: langInfo.lang, languageConfidence: langInfo.confidence, script: langInfo.script,
+      contextLabel, contextConfidence, heuristicConfidence, triggers, triggerCount: triggers.length,
+      credentialRequest, credentialRequestEvidence: uniqueEvidence, evidenceSentences: uniqueEvidence,
+      reviewNotes, moneyRequest, urgencyMatches
     };
   }
+
   function scoreRisk(data) {
     const input = data || {};
     const sender = String(input.sender || '').trim();
@@ -211,11 +276,12 @@
     const nlp = classifyNLP(text);
     let score = 0;
     const triggerReasons = [];
+    const weights = SCORING_CONFIG.contributions;
 
     // Keywords contribute only when context supports a suspicious interpretation.
     const topKeywords = nlp.triggers.slice(0, 6);
     const keywordSum = topKeywords.reduce((sum, term) => sum + term.weight, 0);
-    const keywordContribution = nlp.contextLabel === 'benign' ? 0 : Math.min(30, keywordSum * 0.22);
+    const keywordContribution = nlp.contextLabel === 'benign' ? 0 : Math.min(weights.contextualKeywordsMax, keywordSum * weights.contextualKeywordsMultiplier);
     score += keywordContribution;
     if (keywordContribution > 0) {
       triggerReasons.push({
@@ -230,64 +296,72 @@
     // Only operator-supplied line metadata may add a line-type risk signal.
     const lineType = input.senderLineType || detectLineType(sender);
     if (input.lineTypeVerified === true && lineType === 'VoIP') {
-      score += 12;
-      triggerReasons.push({ signal: 'VERIFIED_VOIP_ORIGIN', weight: 12, detail: 'Operator-supplied metadata identifies a VoIP origin.' });
+      score += weights.verifiedVoip;
+      triggerReasons.push({ signal: 'VERIFIED_VOIP_ORIGIN', weight: weights.verifiedVoip, detail: 'Operator-supplied metadata identifies a VoIP origin.' });
     }
 
     // Message velocity is used only when real or explicitly simulated metadata is supplied.
     const velocity = Number.isFinite(input.velocityPerHour) ? Math.max(0, input.velocityPerHour) : null;
     if (velocity !== null) {
-      if (velocity > 50) {
-        score += 12;
-        triggerReasons.push({ signal: 'VELOCITY_SPIKE', weight: 12, detail: `${velocity} events per hour in supplied metadata.` });
+      if (velocity > SCORING_CONFIG.velocity.highAbove) {
+        score += weights.velocityHigh;
+        triggerReasons.push({ signal: 'VELOCITY_SPIKE', weight: weights.velocityHigh, detail: `${velocity} events per hour in supplied metadata.` });
       } else if (velocity > 20) {
-        score += 6;
-        triggerReasons.push({ signal: 'ELEVATED_VELOCITY', weight: 6, detail: `${velocity} events per hour in supplied metadata.` });
+        score += weights.velocityModerate;
+        triggerReasons.push({ signal: 'ELEVATED_VELOCITY', weight: weights.velocityModerate, detail: `${velocity} events per hour in supplied metadata.` });
       }
     }
 
-    const lowerText = text.toLowerCase();
-    const urgentMatches = nlp.contextLabel === 'benign' ? [] : URGENCY_MARKERS.filter(marker => lowerText.includes(marker));
-    const urgentContribution = Math.min(10, urgentMatches.length * 4);
+    const urgentMatches = nlp.contextLabel === 'benign' ? [] : nlp.urgencyMatches;
+    const urgentContribution = Math.min(weights.urgencyMax, urgentMatches.length * weights.urgencyPerMarker);
     score += urgentContribution;
     if (urgentMatches.length) {
       triggerReasons.push({ signal: 'URGENT_TONE', weight: urgentContribution, detail: `${urgentMatches.length} urgency indicator(s): ${urgentMatches.join(', ')}` });
     }
 
     if (nlp.contextLabel === 'phishing') {
-      score += 20;
-      triggerReasons.push({ signal: 'REWARD_OR_PHISHING_CONTEXT', weight: 20, detail: 'Reward or lure language appears in a suspicious message context; verify the sender and destination independently.' });
+      score += weights.phishingContext;
+      triggerReasons.push({ signal: 'REWARD_OR_PHISHING_CONTEXT', weight: weights.phishingContext, detail: 'Reward or lure language appears in a suspicious message context; verify the sender and destination independently.' });
+    }
+    if (nlp.contextLabel === 'impersonation') {
+      score += weights.impersonationContext;
+      triggerReasons.push({ signal: 'ACCOUNT_IMPERSONATION_CONTEXT', weight: weights.impersonationContext, detail: 'Account or banking language is paired with a verification, lockout or link prompt. Verify through an official channel.' });
     }
 
     if (nlp.credentialRequest) {
-      score += 35;
-      triggerReasons.push({ signal: 'CREDENTIAL_REQUEST', weight: 35, detail: 'The message appears to ask the recipient to disclose or enter a sensitive credential.' });
-      if (urgentMatches.length > 0) score += 5;
+      score += weights.credentialRequest;
+      triggerReasons.push({ signal: 'CREDENTIAL_REQUEST', weight: weights.credentialRequest, detail: 'The message appears to ask the recipient to disclose or enter a sensitive credential.' });
+      if (urgentMatches.length > 0) score += weights.credentialRequestWithUrgency;
+    }
+    if (nlp.moneyRequest && urgentMatches.length > 0) {
+      score += weights.urgentMoneyRequest;
+      triggerReasons.push({ signal: 'URGENT_MONEY_REQUEST', weight: weights.urgentMoneyRequest, detail: 'The message urgently asks the recipient to send or transfer money. Verify the request through a separate trusted channel.' });
     }
 
     if (type === 'call' && duration !== null && duration >= 0 && duration < 5 && nlp.credentialRequest) {
-      score += 8;
-      triggerReasons.push({ signal: 'SHORT_CALL_WITH_CREDENTIAL_REQUEST', weight: 8, detail: `Short call (${duration}s) combined with a credential request.` });
+      score += weights.shortCallCredentialRequest;
+      triggerReasons.push({ signal: 'SHORT_CALL_WITH_CREDENTIAL_REQUEST', weight: weights.shortCallCredentialRequest, detail: `Short call (${duration}s) combined with a credential request.` });
     }
 
+    const normalizedSender = normalizePhoneNumber(sender);
     const blacklist = Store.get(KEYS.blacklist);
-    const blacklistMatch = blacklist.find(entry => entry.number === sender);
+    const blacklistMatch = blacklist.find(entry => normalizePhoneNumber(entry.number) === normalizedSender);
     if (blacklistMatch) {
-      score += 25;
-      triggerReasons.push({ signal: 'LOCAL_DEMO_WATCHLIST_MATCH', weight: 25, detail: 'Sender matches an entry in this browser’s local demonstration watchlist.' });
+      score += weights.localWatchlistMatch;
+      triggerReasons.push({ signal: 'LOCAL_DEMO_WATCHLIST_MATCH', weight: weights.localWatchlistMatch, detail: 'Sender matches an entry in this browser’s local demonstration watchlist.' });
     }
 
     const consortium = Store.get(KEYS.consortiumList);
-    const consortiumMatch = consortium.find(entry => entry.number === sender);
+    const consortiumMatch = consortium.find(entry => normalizePhoneNumber(entry.number) === normalizedSender);
     if (consortiumMatch) {
-      score += 15;
-      triggerReasons.push({ signal: 'LOCAL_DEMO_LIST_MATCH', weight: 15, detail: 'Sender matches an entry in this browser’s local demonstration list.' });
+      score += weights.localDemoListMatch;
+      triggerReasons.push({ signal: 'LOCAL_DEMO_LIST_MATCH', weight: weights.localDemoListMatch, detail: 'Sender matches an entry in this browser’s local demonstration list.' });
     }
 
-    const riskScore = Math.min(100, Math.round(score));
+    const riskScore = Math.min(SCORING_CONFIG.maxScore, Math.round(score));
     let recommendedAction, verdict, verdictClass;
-    if (riskScore >= 70) { recommendedAction = 'BLOCK'; verdict = 'BLOCKED'; verdictClass = 'blocked'; }
-    else if (riskScore >= 35) { recommendedAction = 'WARN'; verdict = 'WARNING'; verdictClass = 'warning'; }
+    if (riskScore >= SCORING_CONFIG.thresholds.blockRecommended) { recommendedAction = 'BLOCK'; verdict = 'BLOCK_RECOMMENDED'; verdictClass = 'blocked'; }
+    else if (riskScore >= SCORING_CONFIG.thresholds.warning) { recommendedAction = 'WARN'; verdict = 'WARNING'; verdictClass = 'warning'; }
     else { recommendedAction = 'ALLOW'; verdict = 'SAFE'; verdictClass = 'safe'; }
 
     let threatCategory = 'Safe';
@@ -308,6 +382,16 @@
       velocity,
       nlp,
       trigger_reasons: triggerReasons,
+      score_breakdown: {
+        rawTotal: Math.round(score), cappedScore: riskScore, configVersion: SCORING_CONFIG.version,
+        components: triggerReasons.map(reason => ({ signal: reason.signal, points: reason.weight }))
+      },
+      explanation: {
+        matchedTerms: nlp.triggers.map(term => term.term),
+        evidenceSentences: nlp.evidenceSentences,
+        limitations: nlp.reviewNotes,
+        scoreMeaning: 'Heuristic score out of 100; not a probability or measured accuracy.'
+      },
       timestamp: new Date().toISOString()
     };
   }
@@ -340,7 +424,9 @@
         context_confidence: result.nlp.contextConfidence,
         heuristic_confidence: result.nlp.heuristicConfidence,
         trigger_count: result.nlp.triggerCount,
-        detected_terms: result.nlp.triggers.map(t => ({ term: t.term, weight: t.weight, category: t.category, language: t.language }))
+        detected_terms: result.nlp.triggers.map(t => ({ term: t.term, weight: t.weight, category: t.category, language: t.language })),
+        evidence_sentences: result.nlp.evidenceSentences,
+        review_notes: result.nlp.reviewNotes
       },
       risk_score: result.risk_score,
       recommended_action: result.recommended_action,
@@ -436,19 +522,19 @@
 
     // Simulate caller history
     const history = Store.get(KEYS.traffic).filter(t => t.sender === tx.sender && t.id !== tx.id).slice(0, 10);
-    const priorFlags = history.filter(t => t.verdict === 'WARNING' || t.verdict === 'BLOCKED');
+    const priorFlags = history.filter(t => t.verdict === 'WARNING' || t.verdict === 'BLOCKED' || t.verdict === 'BLOCK_RECOMMENDED');
 
     // Cross-reference scam alerts
     const bl = Store.get(KEYS.blacklist);
     const blMatch = bl.find(b => b.number === tx.sender);
     const reports = Store.get(KEYS.userReports);
-    const reportMatch = reports.find(r => r.number === tx.sender);
+    const reportMatch = reports.find(r => normalizePhoneNumber(r.number) === normalizePhoneNumber(tx.sender));
 
     // Generate plain-language summary
     const termList = risk.nlp.triggers.slice(0, 5).map(t => `"${t.term}" (${t.language})`).join(', ');
     const summary = `This ${tx.type === 'call' ? 'voice call' : 'SMS message'} from ${tx.sender} scored ${risk.risk_score}% fraud risk. ` +
       `The NLP pipeline detected ${risk.nlp.triggerCount} suspicious term(s): ${termList || 'none'}. ` +
-      `The sender line is classified as ${risk.lineType} with a message velocity of ${risk.velocity} per hour. ` +
+      'The sender line is classified as ' + risk.lineType + (risk.velocity === null ? '. ' : ' with a message velocity of ' + risk.velocity + ' per hour. ') +
       (priorFlags.length > 0 ? `The sender has ${priorFlags.length} prior flag(s) in the system. ` : '') +
       (blMatch ? `The sender is present in the user-reported blacklist with reason: "${blMatch.reason}". ` : '') +
       (reportMatch ? `The sender has ${reportMatch.reportCount} user report(s) filed against it. ` : '') +
@@ -530,7 +616,8 @@
 
   function checkConsortium(number) {
     const list = Store.get(KEYS.consortiumList);
-    return list.find(e => e.number === number) || null;
+    const normalized = normalizePhoneNumber(number);
+    return list.find(e => normalizePhoneNumber(e.number) === normalized) || null;
   }
 
   // ── RULES LAB (SHADOW MODE) ──────────────────────────────────────────
@@ -553,50 +640,93 @@
     if (idx >= 0) rules[idx] = rule;
     else rules.push({ ...rule, id: rule.id || genId() });
     Store.set(KEYS.rules, rules);
+    if (global.FraudXCloud) global.FraudXCloud.saveRule(rule).catch(error => console.error('Could not save rule to cloud:', error));
     return rules;
   }
 
   function deleteRule(id) {
     const rules = getRules().filter(r => r.id !== id);
     Store.set(KEYS.rules, rules);
+    if (global.FraudXCloud) global.FraudXCloud.deleteRule(id).catch(error => console.error('Could not delete cloud rule:', error));
     return rules;
   }
 
-  function runShadowTest(rule) {
-    // Run rule against historical traffic logs
-    const logs = Store.get(KEYS.traffic);
-    if (logs.length === 0) return { tested: 0, wouldBlock: 0, wouldWarn: 0, falsePositiveRate: 0, detectionRate: 0 };
+  function evaluateRuleCondition(condition, tx, risk) {
+    const clauses = String(condition || '').split(/\s+AND\s+/i).map(part => part.trim()).filter(Boolean);
+    if (!clauses.length) return { supported: false, matched: false, error: 'Condition is empty.' };
+    const velocity = Number.isFinite(tx.velocityPerHour) ? tx.velocityPerHour : Number.isFinite(tx.velocity) ? tx.velocity : risk.velocity;
+    const lineType = tx.lineType || risk.lineType;
+    const urgencyCount = risk.nlp.urgencyMatches.length;
+    const blacklistMatch = Store.get(KEYS.blacklist).some(entry => normalizePhoneNumber(entry.number) === normalizePhoneNumber(tx.sender));
 
-    let blocked = 0, warned = 0, falsePositives = 0, caught = 0;
-    logs.forEach(tx => {
-      const risk = scoreRisk({ sender: tx.sender, type: tx.type, text: tx.text, duration: tx.duration });
-      const ruleScore = risk.risk_score; // Simplified: apply rule threshold
-      if (ruleScore >= rule.threshold) {
-        if (rule.action === 'BLOCK') { blocked++; if (risk.recommended_action === 'ALLOW') falsePositives++; else caught++; }
-        if (rule.action === 'WARN') { warned++; if (risk.recommended_action === 'ALLOW') falsePositives++; else caught++; }
+    for (const clause of clauses) {
+      let m = clause.match(/^keyword_match\((.*)\)$/i);
+      if (m) {
+        const terms = [...m[1].matchAll(/["']([^"']+)["']/g)].map(x => x[1]);
+        if (!terms.length) return { supported: false, matched: false, error: 'keyword_match needs quoted terms.' };
+        if (!terms.some(term => containsTerm(tx.text || '', term))) return { supported: true, matched: false };
+        continue;
       }
-    });
+      m = clause.match(/^velocity\s*(>=|<=|>|<|==)\s*(\d+(?:\.\d+)?)$/i);
+      if (m) {
+        const n = Number(m[2]);
+        const ok = m[1] === '>' ? velocity > n : m[1] === '>=' ? velocity >= n :
+          m[1] === '<' ? velocity < n : m[1] === '<=' ? velocity <= n : velocity === n;
+        if (!ok) return { supported: true, matched: false };
+        continue;
+      }
+      m = clause.match(/^line_type\s*==\s*["']?([a-z_]+)["']?$/i);
+      if (m) {
+        if (String(lineType).toLowerCase() !== m[1].toLowerCase()) return { supported: true, matched: false };
+        continue;
+      }
+      m = clause.match(/^urgency_count\s*(>=|<=|>|<|==)\s*(\d+)$/i);
+      if (m) {
+        const n = Number(m[2]);
+        const ok = m[1] === '>' ? urgencyCount > n : m[1] === '>=' ? urgencyCount >= n :
+          m[1] === '<' ? urgencyCount < n : m[1] === '<=' ? urgencyCount <= n : urgencyCount === n;
+        if (!ok) return { supported: true, matched: false };
+        continue;
+      }
+      m = clause.match(/^blacklist_match\s*==\s*(true|false)$/i);
+      if (m) {
+        if (blacklistMatch !== (m[1].toLowerCase() === 'true')) return { supported: true, matched: false };
+        continue;
+      }
+      return { supported: false, matched: false, error: 'Unsupported condition: ' + clause };
+    }
+    return { supported: true, matched: true };
+  }
 
-    const totalFlagged = blocked + warned;
-    const fpRate = totalFlagged > 0 ? (falsePositives / totalFlagged * 100) : 0;
-    const detectionDenominator = logs.filter(t => t.verdict !== 'SAFE').length;
-    const detectionRate = detectionDenominator > 0 ? Math.min(100, caught / detectionDenominator * 100) : 0;
-
+  function runShadowTest(rule) {
+    const logs = Store.get(KEYS.traffic);
+    if (!logs.length) return { tested: 0, matched: 0, wouldBlock: 0, wouldWarn: 0, groundTruthAvailable: false };
+    if (!rule || !rule.enabled) return { tested: logs.length, matched: 0, wouldBlock: 0, wouldWarn: 0, groundTruthAvailable: false, error: 'Rule is disabled.' };
+    let matched = 0, blocked = 0, warned = 0;
+    for (const tx of logs) {
+      const risk = scoreRisk({
+        sender: tx.sender, type: tx.type, text: tx.text, duration: tx.duration,
+        velocityPerHour: Number.isFinite(tx.velocityPerHour) ? tx.velocityPerHour : tx.velocity,
+        senderLineType: tx.lineType
+      });
+      const condition = evaluateRuleCondition(rule.condition, tx, risk);
+      if (!condition.supported) return { tested: logs.length, matched: 0, wouldBlock: 0, wouldWarn: 0, groundTruthAvailable: false, error: condition.error };
+      if (!condition.matched || risk.risk_score < Number(rule.threshold || 0)) continue;
+      matched++;
+      if (rule.action === 'BLOCK') blocked++;
+      else if (rule.action === 'WARN') warned++;
+    }
     return {
-      tested: logs.length,
-      wouldBlock: blocked,
-      wouldWarn: warned,
-      falsePositiveRate: Math.round(fpRate * 10) / 10,
-      detectionRate: Math.round(detectionRate * 10) / 10,
-      efficiency: Math.round((1 - fpRate / 100) * 100)
+      tested: logs.length, matched, wouldBlock: blocked, wouldWarn: warned, groundTruthAvailable: false,
+      note: 'Rule-match counts only. There is no labeled ground truth, so accuracy, precision, recall and false-positive rate cannot be calculated.'
     };
   }
 
   // ── USER REPORTING ───────────────────────────────────────────────────
   function submitReport(report) {
     const reports = Store.get(KEYS.userReports);
-    const submittedNumber = String(report.number || '').trim();
-    const existing = reports.find(entry => entry.number === submittedNumber);
+    const submittedNumber = normalizePhoneNumber(report.number);
+    const existing = reports.find(entry => normalizePhoneNumber(entry.number) === submittedNumber);
     const newReport = {
       text: String(report.messageText || '').slice(0, 2000),
       date: new Date().toISOString(),
@@ -626,16 +756,18 @@
   }
   function addToBlacklist(number, reason, source) {
     const bl = Store.get(KEYS.blacklist);
-    if (!bl.find(b => b.number === number)) {
-      bl.unshift({
+    if (!bl.find(b => normalizePhoneNumber(b.number) === normalizePhoneNumber(number))) {
+      const entry = {
         id: genId(),
-        number,
+        number: normalizePhoneNumber(number),
         reason,
         source: source || 'system',
         date: new Date().toISOString().slice(0, 10),
         addedAt: new Date().toISOString()
-      });
+      };
+      bl.unshift(entry);
       Store.set(KEYS.blacklist, bl.slice(0, 500));
+      if (global.FraudXCloud) global.FraudXCloud.saveBlacklist(entry).catch(error => console.error('Could not save watchlist entry to cloud:', error));
     }
     return bl;
   }
@@ -643,17 +775,46 @@
   // ── SEED DATA ────────────────────────────────────────────────────────
   function seedTraffic() {
     if (Store.get(KEYS.traffic).length > 0) return;
-    const seed = [
-      { id: genId(), sender: '0912345678', type: 'sms', text: 'Your telebirr OTP is 847392', duration: null, timestamp: new Date(Date.now() - 3600000).toISOString(), riskScore: 12, verdict: 'SAFE', verdictClass: 'safe', threatCategory: 'Safe', lineType: 'mobile', velocity: 3 },
-      { id: genId(), sender: '+14455551234', type: 'sms', text: 'Congratulations! You won 50000 Birr telebirr reward. Claim now', duration: null, timestamp: new Date(Date.now() - 7200000).toISOString(), riskScore: 78, verdict: 'BLOCKED', verdictClass: 'blocked', threatCategory: 'SMS Phishing', lineType: 'international', velocity: 62 },
-      { id: genId(), sender: '0119876543', type: 'call', text: 'Urgent: Your account will be suspended. Send PIN to verify', duration: 3, timestamp: new Date(Date.now() - 10800000).toISOString(), riskScore: 85, verdict: 'BLOCKED', verdictClass: 'blocked', threatCategory: 'Voice Spoofing', lineType: 'VoIP', velocity: 45 },
-      { id: genId(), sender: '0987654321', type: 'sms', text: 'Meeting at 3pm tomorrow', duration: null, timestamp: new Date(Date.now() - 14400000).toISOString(), riskScore: 5, verdict: 'SAFE', verdictClass: 'safe', threatCategory: 'Safe', lineType: 'mobile', velocity: 2 },
-      { id: genId(), sender: '0712345678', type: 'sms', text: 'ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት ቅናትዎን ይግቡ', duration: null, timestamp: new Date(Date.now() - 18000000).toISOString(), riskScore: 72, verdict: 'BLOCKED', verdictClass: 'blocked', threatCategory: 'SMS Phishing', lineType: 'suspicious_pattern', velocity: 55 },
-      { id: genId(), sender: '0955443322', type: 'call', text: 'Hello, how are you today?', duration: 45, timestamp: new Date(Date.now() - 21600000).toISOString(), riskScore: 8, verdict: 'SAFE', verdictClass: 'safe', threatCategory: 'Safe', lineType: 'mobile', velocity: 1 },
-      { id: genId(), sender: '0998877665', type: 'sms', text: 'Free 10GB data for ethio telecom customers. Click here to claim', duration: null, timestamp: new Date(Date.now() - 25200000).toISOString(), riskScore: 48, verdict: 'WARNING', verdictClass: 'warning', threatCategory: 'SMS Phishing', lineType: 'mobile', velocity: 12 },
-      { id: genId(), sender: '0112233445', type: 'call', text: 'Verify your account or it will be blocked', duration: 8, timestamp: new Date(Date.now() - 28800000).toISOString(), riskScore: 65, verdict: 'WARNING', verdictClass: 'warning', threatCategory: 'Impersonation', lineType: 'VoIP', velocity: 30 }
+    const examples = [
+      ['0912345678', 'sms', 'Your telebirr OTP is 847392. Do not share it with anyone.'],
+      ['+14455551234', 'sms', 'Congratulations! You won 50000 Birr telebirr reward. Claim now'],
+      ['0119876543', 'call', 'Urgent: Your account will be suspended. Send PIN to verify'],
+      ['0987654321', 'sms', 'Meeting at 3pm tomorrow'],
+      ['0712345678', 'sms', 'ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት ቅናትዎን ይግቡ'],
+      ['0955443322', 'call', 'Hello, how are you today?'],
+      ['0998877665', 'sms', 'Free 10GB data for ethio telecom customers. Click here to claim'],
+      ['0112233445', 'call', 'Verify your account or it will be blocked']
     ];
+    const seed = examples.map(([sender, type, text], index) => {
+      const result = scoreRisk({ sender, type, text });
+      return {
+        id: genId(), sender, type, text, duration: type === 'call' ? 8 : null,
+        timestamp: new Date(Date.now() - (index + 1) * 3600000).toISOString(),
+        riskScore: result.risk_score, verdict: result.verdict, verdictClass: result.verdictClass,
+        threatCategory: result.threatCategory, lineType: result.lineType, velocity: null,
+        nlp: { language: result.nlp.language, contextLabel: result.nlp.contextLabel, triggerCount: result.nlp.triggerCount },
+        triggers: result.trigger_reasons, synthetic: true
+      };
+    });
     Store.set(KEYS.traffic, seed);
+  }
+
+  function refreshTrafficScores() {
+    const records = Store.get(KEYS.traffic);
+    if (!records.length) return;
+    Store.set(KEYS.traffic, records.map(tx => {
+      const result = scoreRisk({
+        sender: tx.sender, type: tx.type, text: tx.text, duration: tx.duration,
+        velocityPerHour: Number.isFinite(tx.velocityPerHour) ? tx.velocityPerHour : tx.velocity,
+        senderLineType: tx.lineType
+      });
+      return {
+        ...tx, riskScore: result.risk_score, verdict: result.verdict, verdictClass: result.verdictClass,
+        threatCategory: result.threatCategory, lineType: result.lineType,
+        nlp: { language: result.nlp.language, contextLabel: result.nlp.contextLabel, triggerCount: result.nlp.triggerCount },
+        triggers: result.trigger_reasons
+      };
+    }));
   }
 
   // ── NAVIGATION ───────────────────────────────────────────────────────
@@ -662,7 +823,7 @@
     { href: 'simulation.html', label: 'Interceptor', icon: 'M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z' },
     { href: 'dashboard.html', label: 'Dashboard', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
     { href: 'report.html', label: 'Report', icon: 'M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z' },
-    { href: 'investigations.html', label: 'AI Agent', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
+    { href: 'investigations.html', label: 'Investigations', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
     { href: 'cdr-stream.html', label: 'CDR Stream', icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
     { href: 'consortium.html', label: 'Consortium', icon: 'M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4' },
     { href: 'rules-lab.html', label: 'Rules Lab', icon: 'M10.3 3.3l6.4 6.4a1 1 0 010 1.4l-7.6 7.6a1 1 0 01-.7.3H4a1 1 0 01-1-1v-3.4a1 1 0 01.3-.7l7.6-7.6a1 1 0 011.4 0z' }
@@ -769,19 +930,26 @@
     buildNav(page);
     seedTraffic();
     seedConsortium();
+    refreshTrafficScores();
+    if (global.FraudXCloud) {
+      global.FraudXCloud.mountUI();
+      global.FraudXCloud.init().catch(error => console.error('FraudX cloud initialization failed:', error));
+    }
   }
 
   // ── EXPORT ────────────────────────────────────────────────────────────
   global.FTI = {
     init, Store, KEYS, genId,
-    classifyNLP, scoreRisk, buildJSONResponse, escapeHTML,
+    classifyNLP, scoreRisk, buildJSONResponse, escapeHTML, SCORING_CONFIG,
+    normalizeText, containsTerm, normalizePhoneNumber, isValidPhoneNumber,
     generateCDR, detectAnomalies,
     generateCase, detectLanguage,
     anonymizeEntity, seedConsortium, syncToConsortium, checkConsortium,
-    getRules, saveRule, deleteRule, runShadowTest, DEFAULT_RULES,
+    getRules, saveRule, deleteRule, runShadowTest, evaluateRuleCondition, DEFAULT_RULES,
     submitReport, addToBlacklist,
     donutChart, barChart, lineChart,
-    getStats, animateCount, PAGES
+    getStats, animateCount, refreshTrafficScores, PAGES,
+    Cloud: global.FraudXCloud || null
   };
 
 })(window);
