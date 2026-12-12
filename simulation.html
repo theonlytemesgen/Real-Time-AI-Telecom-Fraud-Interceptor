@@ -114,6 +114,8 @@
   </div>
 </div>
 
+<script src="supabase-config.js"></script>
+<script src="cloud.js"></script>
 <script src="app.js"></script>
 <script>
   FTI.init('simulation.html');
@@ -228,11 +230,15 @@
       triggers: result.trigger_reasons
     };
     FTI.Store.push(FTI.KEYS.traffic, record);
+    if (FTI.Cloud) FTI.Cloud.saveTraffic(record).catch(error => console.error('Cloud event save failed:', error));
 
     // Auto-generate case if > 70%
     if (result.risk_score >= 70) {
       const caseData = FTI.generateCase(record);
-      if (caseData) FTI.Store.push(FTI.KEYS.investigations, caseData);
+      if (caseData) {
+        FTI.Store.push(FTI.KEYS.investigations, caseData);
+        if (FTI.Cloud) FTI.Cloud.saveInvestigation(caseData).catch(error => console.error('Cloud case save failed:', error));
+      }
     }
 
     renderRecentTable();
@@ -311,6 +317,7 @@
   }
 
   renderRecentTable();
+  if (FTI.Cloud) FTI.Cloud.onChange(() => renderRecentTable());
 </script>
 </body>
 </html>
