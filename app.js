@@ -253,9 +253,15 @@
       triggerReasons.push({ signal: 'URGENT_TONE', weight: urgentContribution, detail: `${urgentMatches.length} urgency indicator(s): ${urgentMatches.join(', ')}` });
     }
 
+    if (nlp.contextLabel === 'phishing') {
+      score += 20;
+      triggerReasons.push({ signal: 'REWARD_OR_PHISHING_CONTEXT', weight: 20, detail: 'Reward or lure language appears in a suspicious message context; verify the sender and destination independently.' });
+    }
+
     if (nlp.credentialRequest) {
       score += 35;
       triggerReasons.push({ signal: 'CREDENTIAL_REQUEST', weight: 35, detail: 'The message appears to ask the recipient to disclose or enter a sensitive credential.' });
+      if (urgentMatches.length > 0) score += 5;
     }
 
     if (type === 'call' && duration !== null && duration >= 0 && duration < 5 && nlp.credentialRequest) {
@@ -374,17 +380,19 @@
     const sender = senders[Math.floor(Math.random() * senders.length)];
     const text = sampleTexts[Math.floor(Math.random() * sampleTexts.length)];
     const type = types[Math.floor(Math.random() * types.length)];
-    const imsi = imsiPrefix + String(Math.floor(Math.random() * 9999999)).padStart(7, '0');
-    const imei = imeiPrefix + String(Math.floor(Math.random() * 99999999999)).padStart(11, '0');
+    // Reuse a small synthetic identity pool so demo anomaly scenarios can be reproduced.
+    const imsi = imsiPrefix + String(Math.floor(Math.random() * 4) + 1).padStart(7, '0');
+    const imei = imeiPrefix + String(Math.floor(Math.random() * 3) + 1).padStart(11, '0');
     const towerId = cellTowers[Math.floor(Math.random() * cellTowers.length)];
     const duration = type === 'call' ? Math.floor(Math.random() * 60) + 1 : null;
     const now = Date.now();
-    const ts = new Date(now - Math.floor(Math.random() * 60000)).toISOString();
+    const ts = new Date(now).toISOString();
 
     return {
       id: genId(),
       sender, type, text, duration,
       imsi, imei, cellTower: towerId,
+      velocityPerHour: Math.floor(Math.random() * 80),
       timestamp: ts,
       isCDR: true
     };
