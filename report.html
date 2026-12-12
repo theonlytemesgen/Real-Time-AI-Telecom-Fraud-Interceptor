@@ -143,11 +143,11 @@
     document.getElementById('reportsList').innerHTML = reports.map(r => `
       <div style="padding:14px;border-radius:10px;background:var(--bg-1);border:1px solid var(--border);margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-family:var(--mono);font-size:13px;color:var(--teal)">${r.number}</span>
+          <span style="font-family:var(--mono);font-size:13px;color:var(--teal)">${FTI.escapeHTML(r.number)}</span>
           <span class="tag tag-blocked">${r.reportCount} report${r.reportCount > 1 ? 's' : ''}</span>
         </div>
-        <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">Category: ${r.category}</div>
-        <div style="font-size:13px;color:var(--text)">${r.reports[0].text.slice(0, 120)}${r.reports[0].text.length > 120 ? '...' : ''}</div>
+        <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">Category: ${FTI.escapeHTML(r.category)}</div>
+        <div style="font-size:13px;color:var(--text)">${FTI.escapeHTML(r.reports[0].text.slice(0, 120))}${r.reports[0].text.length > 120 ? '...' : ''}</div>
         <div style="font-size:11px;color:var(--text-mute);margin-top:6px">Reported: ${new Date(r.date).toLocaleDateString()}</div>
       </div>`).join('');
   }
@@ -164,10 +164,10 @@
           <thead><tr><th>Number</th><th>Reason</th><th>Source</th><th>Date</th></tr></thead>
           <tbody>
           ${bl.map(b => `<tr>
-            <td style="font-family:var(--mono);font-size:12px">${b.number}</td>
-            <td style="font-size:12px">${b.reason}</td>
-            <td><span class="tag tag-${b.source === 'community' ? 'warning' : 'safe'}">${b.source}</span></td>
-            <td style="font-size:12px;color:var(--text-mute)">${b.date}</td>
+            <td style="font-family:var(--mono);font-size:12px">${FTI.escapeHTML(b.number)}</td>
+            <td style="font-size:12px">${FTI.escapeHTML(b.reason)}</td>
+            <td><span class="tag tag-${b.source === 'community' ? 'warning' : 'safe'}">${FTI.escapeHTML(b.source)}</span></td>
+            <td style="font-size:12px;color:var(--text-mute)">${FTI.escapeHTML(b.date)}</td>
           </tr>`).join('')}
           </tbody>
         </table>
