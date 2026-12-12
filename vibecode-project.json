@@ -3,6 +3,7 @@
   "ageGroup": "15-18",
   "submittedAt": "2026-09-06T16:26:26.742Z",
   "files": [
+    "AUDIT_REPORT.md",
     "README.txt",
     "app.js",
     "cdr-stream.html",
