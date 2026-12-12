@@ -164,12 +164,12 @@
         <tbody>
         ${logs.map(t => `<tr style="cursor:pointer" onclick="openDrawer('${t.id}')">
           <td style="font-size:12px;color:var(--text-mute)">${new Date(t.timestamp).toLocaleString()}</td>
-          <td style="font-family:var(--mono);font-size:12px">${t.sender}</td>
+          <td style="font-family:var(--mono);font-size:12px">${FTI.escapeHTML(t.sender)}</td>
           <td>${t.type === 'call' ? 'Call' : 'SMS'}</td>
-          <td>${t.threatCategory || 'Safe'}</td>
+          <td>${FTI.escapeHTML(t.threatCategory || 'Safe')}</td>
           <td><strong style="color:${(t.riskScore || 0) >= 70 ? 'var(--red)' : (t.riskScore || 0) >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore || 0}%</strong></td>
-          <td><span class="tag tag-${t.verdictClass}">${t.verdict}</span></td>
-          <td style="font-size:12px">${t.nlp ? t.nlp.language : '-'}</td>
+          <td><span class="tag tag-${t.verdictClass}">${FTI.escapeHTML(t.verdict)}</span></td>
+          <td style="font-size:12px">${FTI.escapeHTML(t.nlp ? t.nlp.language : '-')}</td>
           <td style="font-size:12px">${t.lineType || '-'}</td>
           <td><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></td>
         </tr>`).join('')}
@@ -193,8 +193,8 @@
         <div class="trigger-item">
           <div class="trigger-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
           <div class="trigger-body">
-            <div class="trigger-signal">${t.signal} <span class="trigger-weight">+${t.weight}%</span></div>
-            <div class="trigger-detail">${t.detail}</div>
+            <div class="trigger-signal">${FTI.escapeHTML(t.signal)} <span class="trigger-weight">+${t.weight}%</span></div>
+            <div class="trigger-detail">${FTI.escapeHTML(t.detail)}</div>
           </div>
         </div>`).join('');
     } else {
@@ -215,14 +215,14 @@
 
       <div style="margin-bottom:20px">
         <div class="section-label">Raw Message Payload</div>
-        <div style="background:var(--bg-0);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--mono);font-size:13px;color:var(--text);max-height:120px;overflow-y:auto">${tx.text || '(no text content)'}</div>
+        <div style="background:var(--bg-0);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--mono);font-size:13px;color:var(--text);max-height:120px;overflow-y:auto">${FTI.escapeHTML(tx.text || '(no text content)')}</div>
       </div>
 
       <div style="margin-bottom:20px">
         <div class="section-label">Network Metadata (CDR)</div>
         <dl class="kv-list">
-          <dt>Sender</dt><dd>${tx.sender}</dd>
-          <dt>Line Type</dt><dd>${tx.lineType || 'unknown'}</dd>
+          <dt>Sender</dt><dd>${FTI.escapeHTML(tx.sender)}</dd>
+          <dt>Line Type</dt><dd>${FTI.escapeHTML(tx.lineType || 'unknown')}</dd>
           <dt>Type</dt><dd>${tx.type === 'call' ? 'Voice Call' : 'SMS'}</dd>
           <dt>Duration</dt><dd>${tx.duration !== null ? tx.duration + 's' : 'N/A'}</dd>
           <dt>IMSI</dt><dd>${imsi}</dd>
