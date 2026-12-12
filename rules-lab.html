@@ -11,7 +11,7 @@
 <div class="container">
   <div class="page-header">
     <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M10.3 3.3l6.4 6.4a1 1 0 010 1.4l-7.6 7.6a1 1 0 01-.7.3H4a1 1 0 01-1-1v-3.4a1 1 0 01.3-.7l7.6-7.6a1 1 0 011.4 0z"/></svg> Rules &amp; Model Testing Laboratory</h1>
-    <div class="subtitle">Prototype rule editor — tune thresholds and compare outcomes against local demonstration records. Conditions are descriptive text and are not executed as code.</div>
+    <div class="subtitle">Prototype rule editor — conditions are evaluated against local demonstration records. Results are rule-match counts, not accuracy measurements.</div>
   </div>
 
   <!-- INFO BANNER -->
@@ -22,7 +22,7 @@
       </div>
       <div>
         <strong style="font-size:15px;color:var(--purple)">Shadow Mode Active</strong>
-        <div style="font-size:13px;color:var(--text-dim);margin-top:4px">Threshold-only demonstrations run against local sample records. There is no ground-truth dataset, so displayed rates are exploratory estimates, not validated false-positive or detection metrics. Custom condition text is not executed.</div>
+        <div style="font-size:13px;color:var(--text-dim);margin-top:4px">Supported conditions are evaluated against local sample records. There is no labeled ground truth, so this page cannot calculate accuracy, precision, recall or false-positive rates. Unsupported conditions are rejected.</div>
       </div>
     </div>
   </div>
@@ -38,7 +38,7 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Condition (pseudo-code)</label>
+            <label class="form-label">Condition (supported expressions)</label>
             <input type="text" class="form-input" id="ruleCondition" placeholder='keyword_match("pin","otp") AND velocity > 30'>
           </div>
           <div class="form-group" style="max-width:120px">
@@ -74,7 +74,7 @@
     <div>
       <div class="card" style="margin-bottom:20px">
         <div class="card-title">Shadow Test Runner</div>
-        <p style="font-size:13px;color:var(--text-dim);margin-bottom:16px">Select a rule and run it against all historical traffic logs to calculate expected false-positive rate and detection efficiency.</p>
+        <p style="font-size:13px;color:var(--text-dim);margin-bottom:16px">Select a rule to count matching local records. The configured condition and score threshold are both applied. No ground-truth labels are available.</p>
         <div class="form-group">
           <label class="form-label">Select Rule to Test</label>
           <select class="form-select" id="testRuleSelect"></select>
@@ -177,16 +177,13 @@
 
   function runTest() {
     const ruleId = document.getElementById('testRuleSelect').value;
-    const rules = FTI.getRules();
-    const rule = rules.find(r => r.id === ruleId);
+    const rule = FTI.getRules().find(r => r.id === ruleId);
     if (!rule) return;
-
     const result = FTI.runShadowTest(rule);
     const now = new Date().toLocaleTimeString();
-
-    const fpColor = result.falsePositiveRate > 20 ? 'var(--red)' : result.falsePositiveRate > 10 ? 'var(--amber)' : 'var(--green)';
-    const effColor = result.efficiency > 85 ? 'var(--green)' : result.efficiency > 70 ? 'var(--amber)' : 'var(--red)';
-
+    const errorHtml = result.error
+      ? '<div style="margin-top:12px;color:var(--red)">' + FTI.escapeHTML(result.error) + '</div>'
+      : '';
     document.getElementById('testResult').innerHTML = `
       <div style="padding:16px;border-radius:10px;background:var(--bg-1);border:1px solid var(--border)">
         <div style="font-size:13px;color:var(--text-dim);margin-bottom:12px">Testing: <strong style="color:var(--text)">${FTI.escapeHTML(rule.name)}</strong></div>
@@ -196,34 +193,23 @@
             <div style="font-size:11px;color:var(--text-dim)">Records Tested</div>
           </div>
           <div style="text-align:center;padding:12px;background:var(--bg-0);border-radius:8px">
+            <div style="font-size:24px;font-weight:800;color:var(--teal)">${result.matched || 0}</div>
+            <div style="font-size:11px;color:var(--text-dim)">Condition + Threshold Matches</div>
+          </div>
+          <div style="text-align:center;padding:12px;background:var(--bg-0);border-radius:8px">
             <div style="font-size:24px;font-weight:800;color:var(--red)">${result.wouldBlock}</div>
-            <div style="font-size:11px;color:var(--text-dim)">Would Block</div>
+            <div style="font-size:11px;color:var(--text-dim)">Would Recommend Block</div>
           </div>
           <div style="text-align:center;padding:12px;background:var(--bg-0);border-radius:8px">
             <div style="font-size:24px;font-weight:800;color:var(--amber)">${result.wouldWarn}</div>
-            <div style="font-size:11px;color:var(--text-dim)">Would Warn</div>
-          </div>
-          <div style="text-align:center;padding:12px;background:var(--bg-0);border-radius:8px">
-            <div style="font-size:24px;font-weight:800;color:${fpColor}">${result.falsePositiveRate}%</div>
-            <div style="font-size:11px;color:var(--text-dim)">Potential Benign Share (Unverified)</div>
-          </div>
-          <div style="text-align:center;padding:12px;background:var(--bg-0);border-radius:8px">
-            <div style="font-size:24px;font-weight:800;color:var(--teal)">${result.detectionRate}%</div>
-            <div style="font-size:11px;color:var(--text-dim)">Historical Flag Capture (Unverified)</div>
-          </div>
-          <div style="text-align:center;padding:12px;background:var(--bg-0);border-radius:8px">
-            <div style="font-size:24px;font-weight:800;color:${effColor}">${result.efficiency}%</div>
-            <div style="font-size:11px;color:var(--text-dim)">Rule Precision Proxy (Unverified) Score</div>
+            <div style="font-size:11px;color:var(--text-dim)">Would Recommend Warning</div>
           </div>
         </div>
-        <div style="margin-top:14px;padding:10px;border-radius:6px;font-size:13px;background:${result.falsePositiveRate > 20 ? 'rgba(239,68,68,.1)' : 'rgba(34,197,94,.1)'};color:${result.falsePositiveRate > 20 ? 'var(--red)' : 'var(--green)'}">
-          ${result.falsePositiveRate > 20
-            ? '⚠ High false-positive rate. Consider raising the threshold or refining the condition before deploying.'
-            : '✓ Acceptable false-positive rate. Rule is ready for deployment consideration.'}
+        <div style="margin-top:14px;padding:10px;border-radius:6px;font-size:13px;background:rgba(167,139,250,.08);color:var(--text-dim)">
+          Rule simulation only. No labeled dataset is available; these counts are not accuracy, precision, recall or false-positive metrics.
         </div>
+        ${errorHtml}
       </div>`;
-
-    // Add to history
     testHistory.unshift({ rule: rule.name, result, time: now });
     renderTestHistory();
   }
@@ -236,10 +222,10 @@
           <strong style="font-size:12px">${FTI.escapeHTML(h.rule)}</strong>
           <span style="font-size:11px;color:var(--text-mute)">${h.time}</span>
         </div>
-        <div style="display:flex;gap:12px;font-size:11px;color:var(--text-dim)">
-          <span>Potential benign share: <strong style="color:${h.result.falsePositiveRate > 20 ? 'var(--red)' : 'var(--green)'}">${h.result.falsePositiveRate}%</strong></span>
-          <span>Historical flag capture: <strong style="color:var(--teal)">${h.result.detectionRate}%</strong></span>
-          <span>Eff: <strong>${h.result.efficiency}%</strong></span>
+        <div style="display:flex;gap:12px;font-size:11px;color:var(--text-dim);flex-wrap:wrap">
+          <span>Matched: <strong>${h.result.matched || 0}</strong></span>
+          <span>Block recommendations: <strong>${h.result.wouldBlock}</strong></span>
+          <span>Warnings: <strong>${h.result.wouldWarn}</strong></span>
           <span>Tested: ${h.result.tested}</span>
         </div>
       </div>`).join('');
