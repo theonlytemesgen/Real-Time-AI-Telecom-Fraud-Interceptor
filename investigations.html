@@ -102,8 +102,9 @@
 
   function renderStats() {
     const cases = FTI.Store.get(FTI.KEYS.investigations);
-    document.getElementById('caseTotal').textContent = cases.length;
-    const avgRisk = cases.length > 0 ? Math.round(cases.reduce((s, c) => s + c.riskScore, 0) / cases.length) : 0;
+    const openCases = cases.filter(c => c.status !== 'CLOSED');
+    document.getElementById('caseTotal').textContent = openCases.length;
+    const avgRisk = openCases.length > 0 ? Math.round(openCases.reduce((s, c) => s + c.riskScore, 0) / openCases.length) : 0;
     document.getElementById('caseAvgRisk').textContent = avgRisk + '%';
     document.getElementById('caseBlacklist').textContent = cases.filter(c => c.blacklistMatch).length;
   }
