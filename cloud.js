@@ -475,9 +475,9 @@
 
     const style = document.createElement('style');
     style.textContent = `
-      #fxCloudAuth{margin-left:auto;padding:0 12px;display:flex;align-items:center}
-      .fx-auth-row{display:flex;align-items:center;gap:10px}
-      #fxAuthStatus{font-size:11px;color:var(--text-dim);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #fxCloudAuth{margin-left:auto;padding:0 8px;display:flex;align-items:center;flex:0 0 auto;min-width:max-content}
+      .fx-auth-row{display:flex;align-items:center;gap:8px;white-space:nowrap}
+      #fxAuthStatus{font-size:11px;color:var(--text-dim);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
       .fx-auth-overlay{position:fixed;inset:0;background:rgba(2,10,14,.82);z-index:10000;display:none;align-items:center;justify-content:center;padding:18px}
       .fx-auth-overlay.open{display:flex}
       .fx-auth-card{width:min(420px,100%);background:var(--bg-card,#102126);border:1px solid var(--border,#29434a);border-radius:14px;padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.45)}

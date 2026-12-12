@@ -63,6 +63,11 @@
           <button class="pill" onclick="loadScenario(2)" style="text-align:left;white-space:normal">Amharic Phishing — "ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት ቅናትዎን ይግቡ"</button>
           <button class="pill" onclick="loadScenario(3)" style="text-align:left;white-space:normal">Safe Message — "Your telebirr OTP is 847392" (legitimate)</button>
           <button class="pill" onclick="loadScenario(4)" style="text-align:left;white-space:normal">Oromo Scam — "dhibbantaa maallaqa sirra ergaa pinsirma kee ergi"</button>
+          <button class="pill" onclick="loadScenario(5)" style="text-align:left;white-space:normal">Tigrinya — synthetic credential request</button>
+          <button class="pill" onclick="loadScenario(6)" style="text-align:left;white-space:normal">English — urgent payment call</button>
+          <button class="pill" onclick="loadScenario(7)" style="text-align:left;white-space:normal">English — password and PIN request</button>
+          <button class="pill" onclick="loadScenario(8)" style="text-align:left;white-space:normal">Benign — delivery update</button>
+          <button class="pill" onclick="loadScenario(9)" style="text-align:left;white-space:normal">Benign — ordinary call</button>
         </div>
       </div>
     </div>
@@ -81,7 +86,7 @@
           <!-- Verdict -->
           <div style="text-align:center;margin:20px 0" id="verdictContainer"></div>
           <!-- Action -->
-          <div style="text-align:center;margin-bottom:20px" id="actionContainer"></div>
+          <div style="text-align:center;margin-bottom:20px" id="actionContainer"></div><div id="resultExplanation" style="margin-top:14px;color:var(--text-dim);font-size:13px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary btn-sm" onclick="exportCurrentAnalysis()">Export analysis</button><button class="btn btn-secondary btn-sm" onclick="compareRecentAnalyses()">Compare latest two</button><a class="btn btn-secondary btn-sm" href="investigations.html" style="text-decoration:none">Open case review</a></div><div id="comparisonOutput" style="margin-top:10px"></div>
         </div>
       </div>
 
@@ -125,7 +130,12 @@
     { sender: '0119876543', type: 'call', text: 'Urgent: Your account will be suspended. Send PIN to verify', duration: 3 },
     { sender: '0712345678', type: 'sms', text: 'ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት ቅናትዎን ይግቡ', duration: null },
     { sender: '0912345678', type: 'sms', text: 'Your telebirr OTP is 847392', duration: null },
-    { sender: '0987654321', type: 'sms', text: 'dhibbantaa maallaqa sirra ergaa pinsirma kee ergi', duration: null }
+    { sender: '0987654321', type: 'sms', text: 'dhibbantaa maallaqa sirra ergaa pinsirma kee ergi', duration: null },
+    { sender: '0920000001', type: 'sms', text: 'ተሌብር ፒን ኮድ ኣካውንት ምርጓጋ ኣስቸኳይ', duration: null },
+    { sender: '0110000002', type: 'call', text: 'I am calling from customer service. Pay this fee immediately or your account will close.', duration: 18 },
+    { sender: '0910000003', type: 'sms', text: 'Your account needs verification. Reply with your password and PIN now.', duration: null },
+    { sender: '0910000004', type: 'sms', text: 'Your parcel is ready for collection. Visit the official office with your tracking number.', duration: null },
+    { sender: '0910000005', type: 'call', text: 'Hello, I am calling to confirm the meeting time tomorrow. Thank you.', duration: 42 }
   ];
 
   function toggleFields() {
@@ -195,6 +205,18 @@
     document.getElementById('actionContainer').innerHTML =
       `<div style="font-size:13px;color:var(--text-dim)">Recommended Action: <strong style="color:${actionColor}">${result.recommended_action}</strong></div>`;
 
+    const thresholds = FTI.SCORING_CONFIG.thresholds;
+    const signalCount = (result.trigger_reasons || []).length;
+    document.getElementById('resultExplanation').innerHTML =
+      '<div class="section-label">How to interpret this result</div>' +
+      '<p style="font-size:13px;line-height:1.65;color:var(--text-dim)">' +
+      (signalCount
+        ? 'The configured rules matched ' + signalCount + ' signal(s). Review each signal below; related signals can overlap and add to the score.'
+        : 'No configured warning signals matched. That is not proof that the communication is legitimate.') +
+      '</p><p style="font-size:11px;color:var(--text-mute)">Prototype thresholds: review from ' + thresholds.warning +
+      '/100; high indicator from ' + thresholds.blockRecommended +
+      '/100. These are rule-based score bands, not calibrated fraud probabilities.</p>';
+
     // NLP Panel
     document.getElementById('nlpCard').style.display = 'block';
     document.getElementById('nlpContent').innerHTML = buildNLPPanel(result.nlp);
@@ -242,6 +264,24 @@
     }
 
     renderRecentTable();
+  }
+
+  function exportCurrentAnalysis() {
+    const current = FTI.Store.get(FTI.KEYS.traffic)[0];
+    if (!current) { alert('Run an analysis first.'); return; }
+    const report = { schemaVersion: 1, exportedAt: new Date().toISOString(), analysisId: current.id, analyzedAt: current.timestamp, scoringVersion: FTI.SCORING_CONFIG.version, scoreType: 'heuristic risk score, not calibrated probability', scoreRange: '0-100', type: current.type, riskScore: current.riskScore, verdict: current.verdict, language: current.nlp && current.nlp.language, signalCount: (current.triggers || []).length, signals: (current.triggers || []).map(t => ({ signal: t.signal, weight: t.weight })), limitations: ['Rule-based prototype; not a trained ML model.', 'Score is not a calibrated probability.', 'No live telecom interception or blocking is connected.'] };
+    const blob = new Blob([JSON.stringify(report, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob); const link = document.createElement('a');
+    link.href = url; link.download = 'fraudx-analysis-' + Date.now() + '.json';
+    document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  }
+
+  function compareRecentAnalyses() {
+    const rows = FTI.Store.get(FTI.KEYS.traffic).slice(0,2);
+    const target = document.getElementById('comparisonOutput');
+    if (rows.length < 2) { target.textContent = 'Analyze at least two communications to compare them.'; return; }
+    const a = rows[0], b = rows[1];
+    target.textContent = 'Latest: ' + a.riskScore + '/100 (' + a.verdict + ') · Previous: ' + b.riskScore + '/100 (' + b.verdict + '). Scores are heuristic indicators.';
   }
 
   function drawGauge(score, verdictClass) {

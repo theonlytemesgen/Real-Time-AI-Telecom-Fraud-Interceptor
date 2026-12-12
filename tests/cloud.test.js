@@ -38,8 +38,8 @@ test('cloud loading ignores stale responses after the signed-in account changes'
   assert.match(cloud, /if \(!currentUser \|\| currentUser\.id !== userId\) return/);
 });
 
-test('email confirmation redirects to the site root', () => {
-  assert.match(cloud, /emailRedirectTo: global\.location\.origin \+ '\/'/);
+test('email confirmation redirects to the production site root', () => {
+  assert.match(cloud, /emailRedirectTo: 'https:\/\/fraudx-pi\.vercel\.app\/'/);
 });
 
 test('report text is stored only when the user opts in', () => {
@@ -63,7 +63,8 @@ test('admin authorization trusts app_metadata and never user-editable user_metad
   assert.match(cloud, /app_metadata\.role === 'admin'/);
   assert.doesNotMatch(cloud, /user_metadata\.role/);
   assert.match(adminMigration, /auth\.jwt\(\) -> 'app_metadata' ->> 'role'/);
-  assert.doesNotMatch(adminMigration, /user_metadata/);
+  const adminMigrationWithoutComments = adminMigration.replace(/^\s*--.*$/gm, '');
+  assert.doesNotMatch(adminMigrationWithoutComments, /user_metadata/);
 });
 
 test('admin console uses only the existing public client and gates its data view', () => {
