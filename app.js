@@ -180,13 +180,13 @@
     const sourceText = String(text || '');
     if (!sourceText.trim()) return { lang: 'unknown', confidence: 0, script: 'none' };
     const hasGeez = /[\u1200-\u137F]/.test(sourceText);
-    const tigrinyaMarkers = ['ተሌብር', 'ስራሕ', 'ዓወንታ', 'ብኸበር', 'ምርጓጋ', 'ኣካውንት', 'ካርዲ ሲም', 'ፒንካ'];
+    const tigrinyaMarkers = ['ተሌብር', 'ስራሕ', 'ዓወንታ', 'ብኸበር', 'ምርጓጋ', 'ኣካውንት', 'ካርዲ ሲም', 'ሕጂ', 'ስደደለይ', 'ስደድ', 'ስደዱ', 'ጽባሕ', 'ክንራኸብ', 'ኣለኻ'];
     if (tigrinyaMarkers.some(term => sourceText.includes(term)) || /[ኣዓቐቑቒቓቔቕቖ]/.test(sourceText)) {
       return { lang: 'tigrinya', confidence: 0.82, script: 'geez-ti' };
     }
     if (hasGeez) return { lang: 'amharic', confidence: 0.82, script: 'geez-am' };
     const normalized = normalizeText(sourceText);
-    const oromoMarkers = /\b(?:bula|beekti|gama|kana|kanatti|sirra|sirraa|ta'i|ergaa|ergan|haala|waluma|jechoota|pinsirma|talaaltii|safuu|dhibbantaa|maallaqasaa|walii galtee|jecha darbee|kaffaltiidha|naaf|ergi)\b/i;
+    const oromoMarkers = /\b(?:akkam|jirta|boru|argina|bula|beekti|gama|kana|kanatti|sirra|sirraa|ta'i|ergaa|ergan|haala|waluma|jechoota|pinsirma|talaaltii|safuu|dhibbantaa|maallaqasaa|walii galtee|jecha darbee|kaffaltiidha|naaf|ergi)\b/i;
     if (oromoMarkers.test(normalized)) return { lang: 'oromo', confidence: 0.82, script: 'latin-or' };
     if (/^[a-z\d\s.,!?'"():;\-_/]+$/i.test(sourceText)) return { lang: 'english', confidence: 0.95, script: 'latin-en' };
     return { lang: 'unknown', confidence: 0.3, script: 'mixed' };
@@ -218,7 +218,7 @@
     const englishRequest = englishRequestSentences.length > 0;
 
     // These phrase patterns are intentionally conservative and need native-speaker review.
-    const amharicRequest = /ፒን(?:\s*ኮድ)?(?:ዎን|ካ|ኮድዎን)?\s*(?:አሁን\s*)?(?:ይላኩ|ላኩ|ይስደዱ|ስደዱ)|(?:ኦቲፒ|ፓስወርድ)\s*(?:ኮድዎን\s*)?(?:ይላኩ|ላኩ)/.test(sourceText);
+    const amharicRequest = /ፒን(?:\s*ኮድ)?(?:ዎን|ካን?|ኮድዎን)?\s*(?:አሁን\s*)?(?:ይላኩ|ላኩ|ይስደዱ|ስደዱ)|(?:ኦቲፒ|ፓስወርድ)\s*(?:ኮድዎን\s*)?(?:ይላኩ|ላኩ)/.test(sourceText);
     const oromoRequest = /pinsirma(?:\s+\w+){0,3}\s+(?:naaf\s+)?(?:ergi|ergaa)|(?:ergi|ergaa)(?:\s+\w+){0,3}\s+pinsirma/i.test(normalized);
     const tigrinyaRequest = /ፒንካ?\s*ሕጂ\s*(?:ስደደለይ|ስደድ|ስደዱ)/.test(sourceText);
     const credentialRequest = englishRequest || amharicRequest || oromoRequest || tigrinyaRequest;
