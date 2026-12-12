@@ -167,9 +167,8 @@
     processedCount++;
     rateCount++;
     if (anomalies.length > 0) anomalyCount += anomalies.length;
-    if (risk.recommendedAction === 'BLOCK') {
+    if (risk.recommended_action === 'BLOCK') {
       blockedCount++;
-      FTI.syncToConsortium(cdr.sender, risk.risk_score, 'flagged_fraud_signal');
       // Also save to traffic store
       FTI.Store.push(FTI.KEYS.traffic, {
         id: cdr.id, sender: cdr.sender, type: cdr.type, text: cdr.text, duration: cdr.duration,
