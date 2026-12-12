@@ -572,7 +572,8 @@
 
   function checkConsortium(number) {
     const list = Store.get(KEYS.consortiumList);
-    return list.find(e => e.number === number) || null;
+    const normalized = normalizePhoneNumber(number);
+    return list.find(e => normalizePhoneNumber(e.number) === normalized) || null;
   }
 
   // ── RULES LAB (SHADOW MODE) ──────────────────────────────────────────
@@ -709,7 +710,7 @@
   }
   function addToBlacklist(number, reason, source) {
     const bl = Store.get(KEYS.blacklist);
-    if (!bl.find(b => b.number === number)) {
+    if (!bl.find(b => normalizePhoneNumber(b.number) === normalizePhoneNumber(number))) {
       bl.unshift({
         id: genId(),
         number,
@@ -774,7 +775,7 @@
     { href: 'simulation.html', label: 'Interceptor', icon: 'M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z' },
     { href: 'dashboard.html', label: 'Dashboard', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
     { href: 'report.html', label: 'Report', icon: 'M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z' },
-    { href: 'investigations.html', label: 'AI Agent', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
+    { href: 'investigations.html', label: 'Investigations', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
     { href: 'cdr-stream.html', label: 'CDR Stream', icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
     { href: 'consortium.html', label: 'Consortium', icon: 'M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4' },
     { href: 'rules-lab.html', label: 'Rules Lab', icon: 'M10.3 3.3l6.4 6.4a1 1 0 010 1.4l-7.6 7.6a1 1 0 01-.7.3H4a1 1 0 01-1-1v-3.4a1 1 0 01.3-.7l7.6-7.6a1 1 0 011.4 0z' }
