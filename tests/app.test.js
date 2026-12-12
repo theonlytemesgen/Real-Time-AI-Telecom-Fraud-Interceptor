@@ -226,3 +226,28 @@ test('a concrete prize and claim lure still activates reward-phishing context', 
   assert.equal(result.nlp.contextLabel, 'phishing');
   assert.ok(result.risk_score >= 35);
 });
+
+
+test('negation applies to the request verb, not unrelated later text', () => {
+  const FTI = makeEngine();
+  const activeThenCaution = FTI.scoreRisk({ text: "Send your PIN now. Don't share it publicly." });
+  const negatedRequest = FTI.scoreRisk({ text: "Don't send your PIN to anyone." });
+  assert.equal(activeThenCaution.nlp.credentialRequest, true);
+  assert.equal(negatedRequest.nlp.credentialRequest, false);
+});
+
+test('detection results expose exact evidence and score provenance', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Please send your account password now.' });
+  assert.ok(result.nlp.evidenceSentences.some(sentence => sentence.includes('send your account password')));
+  assert.equal(result.score_breakdown.configVersion, '2.0.0');
+  assert.ok(result.explanation.scoreMeaning.includes('not a probability'));
+  assert.ok(result.score_breakdown.components.length > 0);
+});
+
+test('central scoring configuration exposes thresholds and provisional weights', () => {
+  const FTI = makeEngine();
+  assert.equal(FTI.SCORING_CONFIG.thresholds.warning, 35);
+  assert.equal(FTI.SCORING_CONFIG.thresholds.blockRecommended, 70);
+  assert.equal(FTI.SCORING_CONFIG.contributions.credentialRequest, 35);
+});
