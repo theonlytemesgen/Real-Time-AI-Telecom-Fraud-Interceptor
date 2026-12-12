@@ -1,3 +1,4 @@
+// Phase 2 regression suite: detection evidence, scoring provenance, and UI script checks.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
