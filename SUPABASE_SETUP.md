@@ -32,3 +32,12 @@ All tables use Row Level Security and owner-scoped policies. Anonymous table pri
 
 ## Migration
 The database migration is mirrored in `supabase/migrations/20261212124159_fraudx_phase4_cloud_access.sql`.
+
+## Authentication URL configuration
+
+Before testing sign-up on the deployed site, open Supabase **Authentication → URL Configuration**:
+- Set the Site URL to the actual deployed FraudX origin.
+- Add that exact origin to the Redirect URLs allow-list.
+- The app requests an email confirmation redirect to the current page origin. If email confirmation is enabled, users must follow the confirmation link before signing in.
+
+The repository currently records `https://fraudx-pi.vercel.app` as its homepage, but verify the actual active Vercel domain before setting the Site URL. No deployment or Auth URL setting was changed during Phase 4.
