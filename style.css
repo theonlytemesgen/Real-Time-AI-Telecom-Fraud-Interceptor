@@ -68,10 +68,20 @@ body {
 
 .nav-toggle { display: none; background: none; border: none; color: var(--text); cursor: pointer; padding: 8px; }
 
-@media (max-width: 900px) {
-  .nav-toggle { display: block; }
-  .nav-links { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; background: var(--bg-1); border-bottom: 1px solid var(--border); padding: 12px; gap: 4px; }
+@media (max-width: 1100px) {
+  .navbar { position: sticky; }
+  .nav-toggle { display: block; flex: 0 0 auto; }
+  .nav-links { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; align-items: stretch; background: var(--bg-1); border-bottom: 1px solid var(--border); padding: 12px; gap: 4px; }
   .nav-links.open { display: flex; }
+}
+
+@media (min-width: 1101px) {
+  .navbar { gap: 12px; min-width: 0; }
+  .nav-brand { flex: 0 0 auto; white-space: nowrap; }
+  .nav-links { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links a { flex: 0 0 auto; padding-left: 10px; padding-right: 10px; }
+  #fxCloudAuth { flex: 0 0 auto; min-width: max-content; }
 }
 
 /* ── LAYOUT ──────────────────────────────────────────────────────────── */
