@@ -112,7 +112,15 @@
     const reporterName = document.getElementById('reporterName').value.trim() || 'anonymous';
 
     if (!number || !messageText) {
-      alert('Please enter the scam number and a description of the scam.');
+      alert('Please enter the sender number and a description.');
+      return;
+    }
+    if (!/^\\+?[0-9\\s()-]{7,20}$/.test(number)) {
+      alert('Enter a valid phone-number format (7–20 digits, with an optional + prefix).');
+      return;
+    }
+    if (messageText.length > 2000 || reporterName.length > 80) {
+      alert('The description is limited to 2,000 characters and the display name to 80 characters.');
       return;
     }
 
