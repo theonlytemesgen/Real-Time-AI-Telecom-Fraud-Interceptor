@@ -10,7 +10,7 @@
 
 <div class="container">
   <div class="page-header">
-    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4"/></svg> Consortium Network Intelligence</h1>
+    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4"/></svg> Threat Intelligence Demo List</h1>
     <div class="subtitle">Local demonstration watchlist only. No partner network, shared database, or measured latency is connected.</div>
   </div>
 
@@ -211,7 +211,7 @@
           </div>
           <dl class="kv-list">
             <dt>Number</dt><dd>${FTI.escapeHTML(match.number)}</dd>
-            <dt>Anonymized</dt><dd>${FTI.escapeHTML(match.hash)}</dd>
+            <dt>Demo hash (not secure)</dt><dd>${FTI.escapeHTML(match.hash)}</dd>
             <dt>Type</dt><dd>${typeLabels[match.entityType] || match.entityType}</dd>
             <dt>Region</dt><dd>${FTI.escapeHTML(match.region || '—')}</dd>
             <dt>Risk Level</dt><dd>${match.riskLevel || 0}%</dd>
