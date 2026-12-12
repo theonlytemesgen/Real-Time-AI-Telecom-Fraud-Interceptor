@@ -65,6 +65,8 @@
   </div>
 </div>
 
+<script src="supabase-config.js"></script>
+<script src="cloud.js"></script>
 <script src="app.js"></script>
 <script>
   FTI.init('investigations.html');
@@ -84,7 +86,8 @@
       type: incident.type,
       text: incident.text,
       duration: incident.duration,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      synthetic: true
     };
     const caseData = FTI.generateCase(tx);
     if (caseData) {
@@ -171,13 +174,21 @@
   function escalateCase(id) {
     const cases = FTI.Store.get(FTI.KEYS.investigations);
     const c = cases.find(x => x.caseId === id);
-    if (c) { c.status = 'IN_PROGRESS'; FTI.Store.set(FTI.KEYS.investigations, cases); renderCases(); renderStats(); }
+    if (c) {
+      c.status = 'IN_PROGRESS';
+      FTI.Store.set(FTI.KEYS.investigations, cases);
+      if (c.cloudRecord && FTI.Cloud) FTI.Cloud.saveInvestigation(c).catch(error => console.error('Cloud case update failed:', error));
+      renderCases(); renderStats();
+    }
   }
 
   function closeCase(id) {
     const cases = FTI.Store.get(FTI.KEYS.investigations);
     const target = cases.find(x => x.caseId === id);
-    if (target) target.status = 'CLOSED';
+    if (target) {
+      target.status = 'CLOSED';
+      if (target.cloudRecord && FTI.Cloud) FTI.Cloud.saveInvestigation(target).catch(error => console.error('Cloud case update failed:', error));
+    }
     FTI.Store.set(FTI.KEYS.investigations, cases);
     renderCases();
     renderStats();
@@ -185,6 +196,7 @@
 
   renderCases();
   renderStats();
+  if (FTI.Cloud) FTI.Cloud.onChange(() => { renderCases(); renderStats(); });
 </script>
 </body>
 </html>
