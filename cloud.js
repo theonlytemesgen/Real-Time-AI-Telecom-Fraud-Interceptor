@@ -304,7 +304,7 @@
     const result = await client.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: global.location.origin + '/' }
+      options: { emailRedirectTo: 'https://fraudx-pi.vercel.app/' }
     });
     if (result.error) throw result.error;
     if (result.data.session) {
