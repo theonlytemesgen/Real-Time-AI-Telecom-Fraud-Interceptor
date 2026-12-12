@@ -188,7 +188,7 @@
       `<div class="verdict-badge ${result.verdictClass}">${result.verdict}</div>`;
 
     // Action
-    const actionColor = result.recommendedAction === 'BLOCK' ? 'var(--red)' : result.recommendedAction === 'WARN' ? 'var(--amber)' : 'var(--green)';
+    const actionColor = result.recommended_action === 'BLOCK' ? 'var(--red)' : result.recommendedAction === 'WARN' ? 'var(--amber)' : 'var(--green)';
     document.getElementById('actionContainer').innerHTML =
       `<div style="font-size:13px;color:var(--text-dim)">Recommended Action: <strong style="color:${actionColor}">${result.recommendedAction}</strong></div>`;
 
