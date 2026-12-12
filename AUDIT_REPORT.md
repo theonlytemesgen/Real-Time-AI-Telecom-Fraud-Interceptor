@@ -160,3 +160,33 @@ The latest recorded run for the Phase 1 branch executed `npm test` with **27 tes
 - The Supabase tables and RLS claims in the earlier audit were not independently rechecked during Phase 1. The frontend still uses browser `localStorage`; no Supabase login or persistence has been added.
 - Browser visual testing, real-device mobile/desktop testing, live deployment verification, and telecom integration testing were not performed in this phase.
 - FraudX still cannot intercept, block, or restrict real SMS, calls, phone numbers, or transactions.
+
+
+---
+
+## Phase 2 remediation update — 12 December 2026
+
+**Implementation branch:** `fraudx-phase1-bugfixes`  
+**Pull request:** [#1 — FraudX Phase 1 fixes](https://github.com/theonlytemesgen/Real-Time-AI-Telecom-Fraud-Interceptor/pull/1)  
+**Merge/deployment status:** Changes remain on the review branch; they have not been merged into `main` or deployed.
+
+### Phase 2 changes
+
+- Added a centralized, versioned scoring configuration (`SCORING_CONFIG`) for risk thresholds, signal weights, and velocity cutoffs. The values remain provisional and are not statistically calibrated.
+- Improved English negation handling so a caution later in a sentence does not cancel an earlier credential request, while a direct negated request such as “Don't send your PIN” is not treated as an active request.
+- Added exact evidence-sentence output for supported credential-request patterns, matched terms, review limitations, score components, and a scoring configuration version.
+- The analyzer now displays matched evidence and language-related limitations alongside its result.
+- JSON analysis output includes evidence sentences and review notes.
+- Block decisions are labelled consistently as **BLOCK RECOMMENDED**, not as an executed block. Existing case-history and table labels recognize the recommendation state.
+
+### Phase 2 validation
+
+GitHub Actions run [#29](https://github.com/theonlytemesgen/Real-Time-AI-Telecom-Fraud-Interceptor/actions/runs/48974642894) completed successfully. The regression suite reported **30 tests passed, 0 failed**, including the new negation, evidence/provenance, and scoring-configuration tests. The suite also checks JavaScript syntax in the eight HTML pages.
+
+### Remaining limitations
+
+- The scoring weights and thresholds have not been calibrated against a representative, independently labeled Ethiopian telecom dataset.
+- The output is a heuristic score, not a probability or measured fraud likelihood.
+- Amharic, Afaan Oromo, and Tigrinya phrase patterns still require review by fluent native speakers. No claim of full multilingual coverage is made.
+- Evidence sentences currently cover supported credential-request patterns; they are not a complete natural-language explanation for every possible signal.
+- No model training, dataset accuracy evaluation, Supabase connection, live telecom integration, or deployment was performed in Phase 2.
