@@ -11,7 +11,7 @@
 <div class="container wide">
   <div class="page-header">
     <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> CDR Ingestion &amp; Anomaly Detection</h1>
-    <div class="subtitle">Simulated real-time stream of Call Detail Records and SMS metadata — detecting velocity spikes, geographic impossibility, and IMEI swaps</div>
+    <div class="subtitle">Synthetic CDR stream for demonstration only. It does not ingest real telecom records; anomaly alerts require validation against real network context.</div>
   </div>
 
   <!-- CONTROLS -->
@@ -52,7 +52,7 @@
     <div class="stat-card" style="--accent:var(--amber)">
       <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
       <div class="stat-value" id="cdrBlocked">0</div>
-      <div class="stat-label">Auto-Blocked</div>
+      <div class="stat-label">High-Risk Recommendations</div>
     </div>
     <div class="stat-card" style="--accent:var(--blue)">
       <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg></div>
@@ -67,10 +67,10 @@
       <div class="card" style="margin-bottom:24px">
         <div class="card-title">
           <span style="width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block;animation:pulse 1.5s infinite" id="liveDot"></span>
-          Live CDR Feed
+          Synthetic CDR Demo Feed
         </div>
         <div class="stream-feed" id="streamFeed">
-          <div class="empty-state">Stream is idle. Click "Start Streaming" to begin real-time CDR ingestion.</div>
+          <div class="empty-state">Demo stream is idle. Click "Start Streaming" to generate synthetic records.</div>
         </div>
       </div>
     </div>
@@ -92,7 +92,7 @@
           <dt>Cell Tower</dt><dd>Region-NNN (ADD, DRD, BJD...)</dd>
           <dt>Duration</dt><dd>Call length in seconds</dd>
           <dt>Timestamp</dt><dd>ISO-8601 UTC</dd>
-          <dt>Anomaly Types</dt><dd>Velocity, Geo-Impossible, IMEI Swap</dd>
+          <dt>Anomaly Types</dt><dd>Velocity, Tower-change review, IMEI Swap</dd>
         </div>
       </div>
     </div>
