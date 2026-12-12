@@ -155,7 +155,7 @@
     cdr.anomalies = anomalies;
 
     // Score the CDR
-    const risk = FTI.scoreRisk({ sender: cdr.sender, type: cdr.type, text: cdr.text, duration: cdr.duration });
+    const risk = FTI.scoreRisk({ sender: cdr.sender, type: cdr.type, text: cdr.text, duration: cdr.duration, velocityPerHour: cdr.velocityPerHour });
     cdr.riskScore = risk.risk_score;
     cdr.verdict = risk.verdict;
     cdr.verdictClass = risk.verdictClass;
