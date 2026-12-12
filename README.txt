@@ -22,3 +22,5 @@ Main pages:
 - rules-lab.html — threshold experiments
 
 Supabase schema has been created separately, but the frontend is not yet connected to it.
+
+Detailed technical findings and remaining limitations: see AUDIT_REPORT.md.
