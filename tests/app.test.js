@@ -252,3 +252,26 @@ test('central scoring configuration exposes thresholds and provisional weights',
   assert.equal(FTI.SCORING_CONFIG.thresholds.blockRecommended, 70);
   assert.equal(FTI.SCORING_CONFIG.contributions.credentialRequest, 35);
 });
+
+
+test('synthetic evaluation dataset has unique, valid, privacy-safe examples', () => {
+  const dataset = JSON.parse(fs.readFileSync(path.join(root, 'data', 'evaluation-cases.json'), 'utf8'));
+  assert.equal(dataset.cases.length, 28);
+  const ids = new Set();
+  for (const item of dataset.cases) {
+    assert.ok(item.id && !ids.has(item.id));
+    ids.add(item.id);
+    assert.ok(['english', 'amharic', 'oromo', 'tigrinya'].includes(item.target_language));
+    assert.ok(['fraud', 'benign'].includes(item.label));
+    assert.equal(item.source, 'synthetic');
+    assert.ok(typeof item.text === 'string' && item.text.length > 0);
+    assert.doesNotMatch(item.text, /\\+251\\d{9}|09\\d{8}/);
+  }
+});
+
+test('evaluation script parses and package exposes the evaluate command', () => {
+  const evaluator = fs.readFileSync(path.join(root, 'scripts', 'evaluate.js'), 'utf8');
+  assert.doesNotThrow(() => new Function(evaluator));
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.evaluate, 'node scripts/evaluate.js');
+});
