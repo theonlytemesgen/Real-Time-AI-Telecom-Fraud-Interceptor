@@ -131,7 +131,7 @@
     const sourceText = String(text || '');
     if (!sourceText.trim()) return { lang: 'unknown', confidence: 0, script: 'none' };
 
-    const hasGeez = /[\\u1200-\\u137F]/.test(sourceText);
+    const hasGeez = /[\u1200-\u137F]/.test(sourceText);
     const lower = sourceText.toLowerCase();
 
     // Prefer language-specific vocabulary where the shared Ge'ez script is ambiguous.
@@ -141,9 +141,9 @@
     }
     if (hasGeez) return { lang: 'amharic', confidence: 0.82, script: 'geez-am' };
 
-    const oromoMarkers = /\\b(?:bula|beekti|gama|kana|kanatti|sirra|sirraa|ta'i|ergaa|ergan|haala|waluma|jechoota|pinsirma|talaaltii|safuu|dhibbantaa|maallaqasaa|walii galtee|jecha darbee|kaffaltiidha)\\b/i;
+    const oromoMarkers = /\b(?:bula|beekti|gama|kana|kanatti|sirra|sirraa|ta'i|ergaa|ergan|haala|waluma|jechoota|pinsirma|talaaltii|safuu|dhibbantaa|maallaqasaa|walii galtee|jecha darbee|kaffaltiidha)\b/i;
     if (oromoMarkers.test(sourceText)) return { lang: 'oromo', confidence: 0.82, script: 'latin-or' };
-    if (/^[a-zA-Z0-9\\s\\.,!?'"-]+$/.test(sourceText)) return { lang: 'english', confidence: 0.95, script: 'latin-en' };
+    if (/^[a-zA-Z0-9\s\.,!?'"-]+$/.test(sourceText)) return { lang: 'english', confidence: 0.95, script: 'latin-en' };
     return { lang: 'unknown', confidence: 0.3, script: 'mixed' };
   }
   function classifyNLP(text) {
