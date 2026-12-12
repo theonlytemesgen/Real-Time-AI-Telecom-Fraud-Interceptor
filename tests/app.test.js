@@ -1,0 +1,190 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '..');
+const source = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+
+function makeEngine() {
+  const values = new Map();
+  const localStorage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+    clear() { values.clear(); }
+  };
+  const window = {};
+  vm.runInNewContext(source, { window, localStorage, Date, Math, setInterval, clearInterval }, { filename: 'app.js' });
+  return window.FTI;
+}
+
+test('app.js parses and exports the engine', () => {
+  const FTI = makeEngine();
+  assert.equal(typeof FTI.scoreRisk, 'function');
+  assert.equal(typeof FTI.runShadowTest, 'function');
+});
+
+test('a warning in one sentence does not cancel a later credential request', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Do not share your PIN with anyone. Send us your PIN now to unlock' });
+  assert.equal(result.nlp.credentialRequest, true);
+  assert.ok(result.risk_score >= 35);
+});
+
+test('Amharic PIN requests are detected', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'ፒን ኮድዎን አሁን ይላኩ' });
+  assert.equal(result.nlp.language, 'amharic');
+  assert.equal(result.nlp.credentialRequest, true);
+  assert.ok(result.risk_score > 0);
+});
+
+test('Afaan Oromo PIN requests are detected', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Pinsirma kee naaf ergi' });
+  assert.equal(result.nlp.language, 'oromo');
+  assert.equal(result.nlp.credentialRequest, true);
+  assert.ok(result.risk_score > 0);
+});
+
+test('Tigrinya PIN requests are detected', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'ፒንካ ሕጂ ስደደለይ' });
+  assert.equal(result.nlp.language, 'tigrinya');
+  assert.equal(result.nlp.credentialRequest, true);
+  assert.ok(result.risk_score > 0);
+});
+
+test('PIN matching uses token boundaries, not substrings', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'I am shopping now, send me the list immediately' });
+  assert.equal(result.nlp.credentialRequest, false);
+  assert.equal(result.nlp.triggers.some(item => item.term === 'pin'), false);
+  assert.ok(result.risk_score < 35);
+});
+
+test('an urgent request for money is not classified SAFE', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Mom my phone broke, send money to this number immediately' });
+  assert.ok(result.risk_score >= 35);
+  assert.notEqual(result.verdict, 'SAFE');
+});
+
+test('English with a colon is still identified as English', () => {
+  const FTI = makeEngine();
+  assert.equal(FTI.detectLanguage('Urgent: your account is locked').lang, 'english');
+});
+
+test('a request for the recently texted code is detected', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Please send the code we just texted you' });
+  assert.equal(result.nlp.credentialRequest, true);
+  assert.ok(result.risk_score >= 35);
+});
+
+test('asking for a password and telebirr PIN is detected', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Hello this is Ethio telecom verification. We need your account password and telebirr PIN for security check. This is urgent.' });
+  assert.equal(result.nlp.credentialRequest, true);
+  assert.ok(result.risk_score >= 35);
+});
+
+test('an account lockout message with a suspicious link is flagged', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Your account is locked, click http://bit.ly/x to verify' });
+  assert.equal(result.nlp.contextLabel, 'impersonation');
+  assert.ok(result.risk_score >= 35);
+});
+
+test('a legitimate OTP alert with a warning is not treated as a credential request', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Your telebirr OTP is 847392. Do not share it with anyone.' });
+  assert.equal(result.nlp.credentialRequest, false);
+  assert.equal(result.verdict, 'SAFE');
+});
+
+test('ordinary winner language is not flagged by a substring match', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'I know you won the game, winner!' });
+  assert.equal(result.verdict, 'SAFE');
+});
+
+test('a normal shopping list request is safe', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Please send me your shopping list' });
+  assert.equal(result.verdict, 'SAFE');
+});
+
+test('a normal meeting message is safe', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Meeting at 3pm tomorrow' });
+  assert.equal(result.verdict, 'SAFE');
+});
+
+test('Ethiopian 09 and +2519 phone formats normalize to the same number', () => {
+  const FTI = makeEngine();
+  assert.equal(FTI.normalizePhoneNumber('0912345678'), '+251912345678');
+  assert.equal(FTI.normalizePhoneNumber('+251912345678'), '+251912345678');
+});
+
+test('reports from equivalent local and international formats are grouped', () => {
+  const FTI = makeEngine();
+  FTI.submitReport({ number: '0912345678', messageText: 'First report' });
+  const report = FTI.submitReport({ number: '+251912345678', messageText: 'Second report' });
+  assert.equal(report.reportCount, 2);
+  assert.equal(FTI.Store.get(FTI.KEYS.userReports).length, 1);
+});
+
+test('Rules Lab conditions affect matching results', () => {
+  const FTI = makeEngine();
+  FTI.Store.set(FTI.KEYS.traffic, [
+    { id: 'a', sender: '0912345678', type: 'sms', text: 'Please send your PIN', velocity: 2 },
+    { id: 'b', sender: '0912345679', type: 'sms', text: 'Meeting at 3pm', velocity: 2 }
+  ]);
+  const pinRule = FTI.runShadowTest({ condition: 'keyword_match("pin")', threshold: 0, action: 'WARN', enabled: true });
+  const otpRule = FTI.runShadowTest({ condition: 'keyword_match("otp")', threshold: 0, action: 'WARN', enabled: true });
+  assert.equal(pinRule.matched, 1);
+  assert.equal(otpRule.matched, 0);
+  assert.equal(pinRule.groundTruthAvailable, false);
+  assert.equal(Object.hasOwn(pinRule, 'falsePositiveRate'), false);
+});
+
+test('unsupported Rules Lab expressions are rejected rather than silently ignored', () => {
+  const FTI = makeEngine();
+  FTI.Store.set(FTI.KEYS.traffic, [{ id: 'a', sender: '0912345678', type: 'sms', text: 'hello' }]);
+  const result = FTI.runShadowTest({ condition: 'eval(alert(1))', threshold: 0, action: 'WARN', enabled: true });
+  assert.match(result.error, /Unsupported condition/);
+});
+
+test('case summaries do not print null events per hour', () => {
+  const FTI = makeEngine();
+  const c = FTI.generateCase({
+    id: 'case-test', sender: '0912345678', type: 'sms',
+    text: 'We need your account password and telebirr PIN. This is urgent.',
+    duration: null
+  });
+  assert.ok(c);
+  assert.doesNotMatch(c.summary, /null per hour/);
+});
+
+test('the two UI pages use the actual action property and do not auto-sync', () => {
+  const simulation = fs.readFileSync(path.join(root, 'simulation.html'), 'utf8');
+  const stream = fs.readFileSync(path.join(root, 'cdr-stream.html'), 'utf8');
+  assert.doesNotMatch(simulation, /result\.recommendedAction/);
+  assert.doesNotMatch(stream, /risk\.recommendedAction/);
+  assert.doesNotMatch(simulation, /syncToConsortium\s*\(/);
+  assert.doesNotMatch(stream, /syncToConsortium\s*\(/);
+});
+
+test('dashboard refresh recalculates saved scores using the engine', () => {
+  const FTI = makeEngine();
+  const tx = { id: 'score-test', sender: '0912345678', type: 'sms', text: 'Send me your PIN now', duration: null, velocity: null };
+  FTI.Store.set(FTI.KEYS.traffic, [tx]);
+  FTI.refreshTrafficScores();
+  const saved = FTI.Store.get(FTI.KEYS.traffic)[0];
+  const expected = FTI.scoreRisk(tx);
+  assert.equal(saved.riskScore, expected.risk_score);
+  assert.equal(saved.verdictClass, expected.verdictClass);
+});
