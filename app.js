@@ -207,7 +207,7 @@
     const sender = String(input.sender || '').trim();
     const type = input.type === 'call' ? 'call' : 'sms';
     const text = String(input.text || '');
-    const duration = Number.isFinite(Number(input.duration)) ? Number(input.duration) : null;
+    const duration = input.duration === null || input.duration === undefined || input.duration === '' ? null : (Number.isFinite(Number(input.duration)) ? Number(input.duration) : null);
     const nlp = classifyNLP(text);
     let score = 0;
     const triggerReasons = [];
@@ -332,7 +332,7 @@
       request_id: genId(),
       timestamp: result.timestamp,
       sender: { number: input.sender, line_type: result.lineType, velocity_per_hr: result.velocity },
-      communication: { type: input.type, content_length: (input.text || '').length, duration_sec: input.duration || null },
+      communication: { type: input.type, content_length: (input.text || '').length, duration_sec: input.duration ?? null },
       nlp_analysis: {
         detected_language: result.nlp.language,
         language_confidence: result.nlp.languageConfidence,
@@ -347,7 +347,7 @@
       verdict: result.verdict,
       threat_category: result.threatCategory,
       trigger_reasons: result.trigger_reasons,
-      mitigation: result.recommended_action === 'BLOCK' ? 'Block communication, add sender to watchlist, notify user'
+      mitigation: result.recommended_action === 'BLOCK' ? 'Refer for authorized human review. Do not block or restrict a real subscriber based only on this prototype score.'
         : result.recommended_action === 'WARN' ? 'Allow with warning, monitor sender for 24h, log for review'
         : 'Allow communication, no action required'
     }, null, 2);
@@ -456,17 +456,16 @@
     // Draft mitigation strategy
     let mitigation;
     if (risk.recommended_action === 'BLOCK') {
-      mitigation = `1. Immediately block sender ${tx.sender} from all telebirr-related communications.\n` +
-        `2. Add sender to consortium shared blacklist (anonymized).\n` +
-        `3. Notify the targeted subscriber via SMS: "Potential fraud attempt blocked. Do not share PIN/OTP."\n` +
-        `4. Escalate to Tier-2 security analyst for manual review within 1 hour.\n` +
-        `5. Freeze any telebirr transactions initiated by this sender in the last 24h.\n` +
-        `6. Generate incident report for compliance audit trail.`;
+      mitigation = `1. Refer the sample incident to an authorized analyst for human review.\n` +
+        `2. Verify the sender through independently obtained official contact details.\n` +
+        `3. Advise the recipient never to disclose PINs, OTPs, or passwords.\n` +
+        `4. Preserve only necessary evidence under the operator's privacy and retention rules.\n` +
+        `5. Do not block a real number or freeze transactions based only on this heuristic score.`;
     } else {
-      mitigation = `1. Flag sender ${tx.sender} for enhanced monitoring for 48 hours.\n` +
-        `2. Log all communications for pattern analysis.\n` +
-        `3. Send precautionary notification to subscriber.\n` +
-        `4. Re-evaluate risk score after 48h observation window.`;
+      mitigation = `1. Place the sample incident in a review queue.\n` +
+        `2. Check additional verified signals before taking action.\n` +
+        `3. Provide general anti-phishing guidance to the recipient.\n` +
+        `4. Reassess after an authorized analyst reviews the evidence.`;
     }
 
     return {
