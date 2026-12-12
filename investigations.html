@@ -170,7 +170,7 @@
   function escalateCase(id) {
     const cases = FTI.Store.get(FTI.KEYS.investigations);
     const c = cases.find(x => x.caseId === id);
-    if (c) { c.status = 'ESCALATED'; FTI.Store.set(FTI.KEYS.investigations, cases); alert('Case ' + id + ' marked for review in this browser only.'); }
+    if (c) { c.status = 'IN_PROGRESS'; FTI.Store.set(FTI.KEYS.investigations, cases); alert('Case ' + id + ' marked for review in this browser only.'); }
   }
 
   function closeCase(id) {
