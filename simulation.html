@@ -189,9 +189,9 @@
       `<div class="verdict-badge ${result.verdictClass}">${FTI.escapeHTML(result.verdict)}</div>`;
 
     // Action
-    const actionColor = result.recommended_action === 'BLOCK' ? 'var(--red)' : result.recommendedAction === 'WARN' ? 'var(--amber)' : 'var(--green)';
+    const actionColor = result.recommended_action === 'BLOCK' ? 'var(--red)' : result.recommended_action === 'WARN' ? 'var(--amber)' : 'var(--green)';
     document.getElementById('actionContainer').innerHTML =
-      `<div style="font-size:13px;color:var(--text-dim)">Recommended Action: <strong style="color:${actionColor}">${result.recommendedAction}</strong></div>`;
+      `<div style="font-size:13px;color:var(--text-dim)">Recommended Action: <strong style="color:${actionColor}">${result.recommended_action}</strong></div>`;
 
     // NLP Panel
     document.getElementById('nlpCard').style.display = 'block';
@@ -233,11 +233,6 @@
     if (result.risk_score >= 70) {
       const caseData = FTI.generateCase(record);
       if (caseData) FTI.Store.push(FTI.KEYS.investigations, caseData);
-    }
-
-    // Sync to consortium if blocked
-    if (result.recommendedAction === 'BLOCK') {
-      FTI.syncToConsortium(sender, result.risk_score, 'flagged_fraud_signal');
     }
 
     renderRecentTable();
