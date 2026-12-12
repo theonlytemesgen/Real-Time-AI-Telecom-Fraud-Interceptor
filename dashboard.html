@@ -159,7 +159,7 @@
       <table class="data-table">
         <thead><tr>
           <th>Timestamp</th><th>Sender</th><th>Type</th><th>Threat Category</th>
-          <th>Risk</th><th>Verdict</th><th>Language</th><th>Line Type</th><th></th>
+          <th>Risk Score</th><th>Verdict</th><th>Language</th><th>Line Type</th><th></th>
         </tr></thead>
         <tbody>
         ${logs.map(t => `<tr style="cursor:pointer" onclick="openDrawer('${t.id}')">
@@ -167,7 +167,7 @@
           <td style="font-family:var(--mono);font-size:12px">${FTI.escapeHTML(t.sender)}</td>
           <td>${t.type === 'call' ? 'Call' : 'SMS'}</td>
           <td>${FTI.escapeHTML(t.threatCategory || 'Safe')}</td>
-          <td><strong style="color:${(t.riskScore || 0) >= 70 ? 'var(--red)' : (t.riskScore || 0) >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore || 0}%</strong></td>
+          <td><strong style="color:${(t.riskScore || 0) >= 70 ? 'var(--red)' : (t.riskScore || 0) >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore || 0}/100</strong></td>
           <td><span class="tag tag-${t.verdictClass}">${FTI.escapeHTML(t.verdict === 'BLOCKED' ? 'BLOCK RECOMMENDED' : t.verdict)}</span></td>
           <td style="font-size:12px">${FTI.escapeHTML(t.nlp ? t.nlp.language : '-')}</td>
           <td style="font-size:12px">${t.lineType || '-'}</td>
@@ -210,7 +210,7 @@
     document.getElementById('drawerContent').innerHTML = `
       <div style="margin-bottom:20px">
         <div class="section-label">Verdict</div>
-        <div class="verdict-badge ${tx.verdictClass}" style="font-size:14px">${tx.verdict} — ${tx.riskScore}% Risk</div>
+        <div class="verdict-badge ${tx.verdictClass}" style="font-size:14px">${tx.verdict} — ${tx.riskScore}/100 risk score</div>
       </div>
 
       <div style="margin-bottom:20px">
@@ -219,15 +219,15 @@
       </div>
 
       <div style="margin-bottom:20px">
-        <div class="section-label">Network Metadata (CDR)</div>
+        <div class="section-label">Synthetic Demo Metadata — Not Real Network Data</div>
         <dl class="kv-list">
           <dt>Sender</dt><dd>${FTI.escapeHTML(tx.sender)}</dd>
           <dt>Line Type</dt><dd>${FTI.escapeHTML(tx.lineType || 'unknown')}</dd>
           <dt>Type</dt><dd>${tx.type === 'call' ? 'Voice Call' : 'SMS'}</dd>
           <dt>Duration</dt><dd>${tx.duration !== null ? tx.duration + 's' : 'N/A'}</dd>
-          <dt>IMSI</dt><dd>${imsi}</dd>
-          <dt>IMEI</dt><dd>${imei}</dd>
-          <dt>Cell Tower</dt><dd>${tower}</dd>
+          <dt>Synthetic IMSI</dt><dd>${imsi}</dd>
+          <dt>Synthetic IMEI</dt><dd>${imei}</dd>
+          <dt>Synthetic Cell Tower</dt><dd>${tower}</dd>
           <dt>Velocity/hr</dt><dd>${tx.velocity || 0}</dd>
           <dt>Timestamp</dt><dd>${new Date(tx.timestamp).toISOString()}</dd>
         </dl>
@@ -252,7 +252,7 @@
       <div style="margin-bottom:20px">
         <div class="section-label">Recommended Mitigation</div>
         <div style="background:var(--bg-1);border-radius:8px;padding:14px;font-size:13px;color:var(--text-dim);line-height:1.6">
-          ${tx.verdictClass === 'blocked' ? 'Block communication, add sender to watchlist, notify subscriber via SMS: "Potential fraud attempt blocked. Do not share PIN/OTP." Escalate to Tier-2 analyst.' :
+          ${tx.verdictClass === 'blocked' ? 'Recommend urgent human review. This prototype cannot block communications or notify subscribers.' :
             tx.verdictClass === 'warning' ? 'Allow with warning, monitor sender for 24h, log for pattern review. Send precautionary notification.' :
             'Allow communication. No action required.'}
         </div>
