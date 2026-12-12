@@ -8,6 +8,8 @@ const cloud = fs.readFileSync(path.join(root, 'cloud.js'), 'utf8');
 const config = fs.readFileSync(path.join(root, 'supabase-config.js'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261212124159_fraudx_phase4_cloud_access.sql'), 'utf8');
 const upsertMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261212125152_fraudx_event_upsert_index.sql'), 'utf8');
+const adminMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261212130000_fraudx_admin_console.sql'), 'utf8');
+const admin = fs.readFileSync(path.join(root, 'admin.js'), 'utf8');
 
 test('cloud client uses the public publishable key, never a secret key', () => {
   assert.match(config, /sb_publishable_/);
@@ -57,12 +59,39 @@ test('event upsert index is non-partial and matches the onConflict columns', () 
   assert.match(cloud, /onConflict: 'user_id,external_id'/);
 });
 
+test('admin authorization trusts app_metadata and never user-editable user_metadata', () => {
+  assert.match(cloud, /app_metadata\.role === 'admin'/);
+  assert.doesNotMatch(cloud, /user_metadata\.role/);
+  assert.match(adminMigration, /auth\.jwt\(\) -> 'app_metadata' ->> 'role'/);
+  assert.doesNotMatch(adminMigration, /user_metadata/);
+});
+
+test('admin console uses only the existing public client and gates its data view', () => {
+  assert.match(admin, /FraudXCloud\.isAdmin\(\)/);
+  assert.match(admin, /FraudXCloud\.getClient\(\)/);
+  assert.match(admin, /admin_audit_logs/);
+  assert.match(admin, /message_text/);
+  assert.doesNotMatch(admin, /service_role|sb_secret_/i);
+  assert.doesNotThrow(() => new Function(admin));
+});
+
+test('admin console page loads public cloud configuration and cloud client', () => {
+  const html = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
+  assert.match(html, /supabase-config\.js/);
+  assert.match(html, /cloud\.js/);
+  assert.match(html, /admin\.js/);
+});
+
+test('admin module parses as JavaScript', () => {
+  assert.doesNotThrow(() => new Function(admin));
+});
+
 test('cloud module parses as JavaScript', () => {
   assert.doesNotThrow(() => new Function(cloud));
 });
 
 test('all app pages load the cloud configuration and client', () => {
-  const pages = ['index.html', 'simulation.html', 'dashboard.html', 'cdr-stream.html', 'consortium.html', 'investigations.html', 'report.html', 'rules-lab.html'];
+  const pages = ['index.html', 'simulation.html', 'dashboard.html', 'cdr-stream.html', 'consortium.html', 'investigations.html', 'report.html', 'rules-lab.html', 'admin.html'];
   for (const page of pages) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     assert.match(html, /supabase-config\.js/, page + ' should load public cloud config');
