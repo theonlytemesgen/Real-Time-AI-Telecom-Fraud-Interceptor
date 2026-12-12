@@ -119,6 +119,13 @@
   // ── ID GENERATOR ─────────────────────────────────────────────────────
   function genId() { return 'TX-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(); }
 
+  // Escape untrusted text before placing it inside an HTML template.
+  function escapeHTML(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
+
   // ── LANGUAGE DETECTION ───────────────────────────────────────────────
   function detectLanguage(text) {
     if (!text) return { lang: 'unknown', confidence: 0, script: 'none' };
@@ -139,166 +146,149 @@
 
   // ── NLP CLASSIFICATION PIPELINE ──────────────────────────────────────
   function classifyNLP(text) {
-    const langInfo = detectLanguage(text);
-    const lowerText = text.toLowerCase();
+    const sourceText = String(text || '');
+    const langInfo = detectLanguage(sourceText);
+    const lowerText = sourceText.toLowerCase();
     const triggers = [];
     let keywordScore = 0;
 
-    // Scan all language dictionaries
     Object.entries(NLP_KEYWORDS).forEach(([lang, dict]) => {
       Object.entries(dict).forEach(([term, info]) => {
         const lt = term.toLowerCase();
-        if (lowerText.includes(lt) || text.includes(term)) {
-          const exists = triggers.find(t => t.term === term);
-          if (!exists) {
-            triggers.push({
-              term, weight: info.weight, category: info.cat,
-              language: info.lang,
-              source: lang
-            });
+        if (lowerText.includes(lt) || sourceText.includes(term)) {
+          if (!triggers.some(t => t.term === term)) {
+            triggers.push({ term, weight: info.weight, category: info.cat, language: info.lang, source: lang });
             keywordScore = Math.max(keywordScore, info.weight);
           }
         }
       });
     });
 
-    // Context classification: phishing, impersonation, voice_spoofing, credential_theft
+    // A credential word alone is not evidence of credential theft.
+    // Require an explicit request to disclose or enter a secret.
+    const credentialRequestPattern = /\\b(?:send|share|give|provide|enter|type|reply with|tell me|disclose)\\b.{0,45}\\b(?:pin|otp|password|verification code|security code)\\b|\\b(?:pin|otp|password|verification code|security code)\\b.{0,45}\\b(?:send|share|give|provide|enter|type|reply)\\b/i;
+    const explicitCredentialRequest = credentialRequestPattern.test(sourceText);
+    const explicitWarning = /\\b(?:do not|don't|never|must not|should not|shouldn't)\\s+(?:share|send|give|provide|disclose)\\b/i.test(sourceText);
+    const credentialRequest = explicitCredentialRequest && !explicitWarning;
+
     let contextLabel = 'benign';
     let contextConfidence = 0.3;
-    if (triggers.some(t => t.category === 'credential')) {
+    if (credentialRequest) {
       contextLabel = 'credential_theft';
-      contextConfidence = 0.85;
+      contextConfidence = 0.82;
     } else if (triggers.some(t => t.category === 'reward')) {
       contextLabel = 'phishing';
-      contextConfidence = 0.78;
-    } else if (triggers.some(t => t.category === 'verification')) {
-      contextLabel = 'impersonation';
       contextConfidence = 0.72;
-    } else if (triggers.some(t => t.category === 'urgent')) {
+    } else if (triggers.some(t => t.category === 'verification') && /\\b(?:click|link|verify|confirm|suspended|locked)\\b/i.test(sourceText)) {
+      contextLabel = 'impersonation';
+      contextConfidence = 0.62;
+    } else if (triggers.some(t => t.category === 'urgent') && /\\b(?:send|pay|claim|click|transfer|immediately)\\b/i.test(sourceText)) {
       contextLabel = 'pressure_tactic';
-      contextConfidence = 0.65;
+      contextConfidence = 0.58;
     }
 
-    // Aggregate confidence — simulated XLM-RoBERTa confidence
-    const matchCount = triggers.length;
-    const modelConfidence = Math.min(0.98, 0.5 + matchCount * 0.12 + keywordScore / 300);
-
+    // This is a transparent heuristic indicator, not an ML model probability.
+    const modelConfidence = Math.min(0.9, 0.35 + triggers.length * 0.06 + (credentialRequest ? 0.18 : 0));
     return {
       language: langInfo.lang,
       languageConfidence: langInfo.confidence,
       script: langInfo.script,
       contextLabel,
       contextConfidence,
-      modelConfidence,
+      heuristicConfidence: modelConfidence,
       triggers,
-      triggerCount: matchCount
+      triggerCount: triggers.length,
+      credentialRequest
     };
   }
-
-  // ── DYNAMIC RISK SCORING ENGINE ──────────────────────────────────────
   function scoreRisk(data) {
-    const { sender, type, text, duration, senderLineType } = data;
-
-    // Signal 1: NLP keyword analysis
-    const nlp = classifyNLP(text || '');
+    const input = data || {};
+    const sender = String(input.sender || '').trim();
+    const type = input.type === 'call' ? 'call' : 'sms';
+    const text = String(input.text || '');
+    const duration = Number.isFinite(Number(input.duration)) ? Number(input.duration) : null;
+    const nlp = classifyNLP(text);
     let score = 0;
     const triggerReasons = [];
 
-    // NLP keyword score
+    // Keywords contribute only when context supports a suspicious interpretation.
     const topKeywords = nlp.triggers.slice(0, 6);
-    let keywordSum = topKeywords.reduce((s, t) => s + t.weight, 0);
-    let keywordContribution = Math.min(35, keywordSum * 0.4);
+    const keywordSum = topKeywords.reduce((sum, term) => sum + term.weight, 0);
+    const keywordContribution = nlp.contextLabel === 'benign' ? 0 : Math.min(30, keywordSum * 0.22);
     score += keywordContribution;
-
-    if (nlp.triggerCount > 0) {
+    if (keywordContribution > 0) {
       triggerReasons.push({
-        signal: 'NLP_KEYWORD_MATCH',
+        signal: 'CONTEXTUAL_KEYWORD_MATCH',
         weight: keywordContribution,
-        detail: `${nlp.triggerCount} fraud term(s) detected in ${nlp.language}`,
-        terms: topKeywords.map(t => `${t.term} (${t.weight}%)`)
+        detail: `${nlp.triggerCount} relevant term(s) found in a suspicious message context`,
+        terms: topKeywords.map(term => term.term)
       });
     }
 
-    // Signal 2: Sender line type analysis (VoIP vs mobile)
-    let lineType = senderLineType || detectLineType(sender);
-    let lineContribution = 0;
-    if (lineType === 'VoIP') { lineContribution = 18; triggerReasons.push({ signal: 'VOIP_ORIGIN', weight: 18, detail: 'Sender number classified as VoIP gateway (high-risk origin)' }); }
-    else if (lineType === 'international') { lineContribution = 15; triggerReasons.push({ signal: 'INTL_ORIGIN', weight: 15, detail: 'International originating number flagged' }); }
-    else if (lineType === 'suspicious_pattern') { lineContribution = 22; triggerReasons.push({ signal: 'PATTERN_ANOMALY', weight: 22, detail: 'Sender number matches suspicious dialing pattern' }); }
-    score += lineContribution;
-
-    // Signal 3: Message velocity (simulated based on sender hash)
-    let velocity = simulateVelocity(sender);
-    let velocityContribution = 0;
-    if (velocity > 50) { velocityContribution = 15; triggerReasons.push({ signal: 'VELOCITY_SPIKE', weight: 15, detail: `Sender shows ${velocity} messages in last hour (velocity threshold: 50)` }); }
-    else if (velocity > 20) { velocityContribution = 8; triggerReasons.push({ signal: 'ELEVATED_VELOCITY', weight: 8, detail: `Sender shows ${velocity} messages in last hour` }); }
-    score += velocityContribution;
-
-    // Signal 4: Urgent tone indicators
-    const lowerText = (text || '').toLowerCase();
-    let urgentMatches = URGENCY_MARKERS.filter(m => lowerText.includes(m));
-    let urgentContribution = Math.min(12, urgentMatches.length * 5);
-    score += urgentContribution;
-    if (urgentMatches.length > 0) {
-      triggerReasons.push({
-        signal: 'URGENT_TONE',
-        weight: urgentContribution,
-        detail: `${urgentMatches.length} urgency indicator(s): ${urgentMatches.join(', ')}`
-      });
+    // Number formats do not establish that a sender is VoIP or fraudulent.
+    // Only operator-supplied line metadata may add a line-type risk signal.
+    const lineType = input.senderLineType || detectLineType(sender);
+    if (input.lineTypeVerified === true && lineType === 'VoIP') {
+      score += 12;
+      triggerReasons.push({ signal: 'VERIFIED_VOIP_ORIGIN', weight: 12, detail: 'Operator-supplied metadata identifies a VoIP origin.' });
     }
 
-    // Signal 5: Credential request detection
-    let credMatches = CREDENTIAL_PATTERNS.filter(p => lowerText.includes(p));
-    let credContribution = Math.min(18, credMatches.length * 8);
-    score += credContribution;
-    if (credMatches.length > 0) {
-      triggerReasons.push({
-        signal: 'CREDENTIAL_REQUEST',
-        weight: credContribution,
-        detail: `Sensitive credential request detected: ${credMatches.join(', ')}`
-      });
-    }
-
-    // Signal 6: Call duration anomaly (very short calls with fraud keywords)
-    if (type === 'call' && duration !== undefined) {
-      if (duration < 5 && keywordContribution > 15) {
-        score += 8;
-        triggerReasons.push({ signal: 'SHORT_CALL_FRAUD', weight: 8, detail: `Very short call (${duration}s) combined with fraud keywords` });
+    // Message velocity is used only when real or explicitly simulated metadata is supplied.
+    const velocity = Number.isFinite(input.velocityPerHour) ? Math.max(0, input.velocityPerHour) : null;
+    if (velocity !== null) {
+      if (velocity > 50) {
+        score += 12;
+        triggerReasons.push({ signal: 'VELOCITY_SPIKE', weight: 12, detail: `${velocity} events per hour in supplied metadata.` });
+      } else if (velocity > 20) {
+        score += 6;
+        triggerReasons.push({ signal: 'ELEVATED_VELOCITY', weight: 6, detail: `${velocity} events per hour in supplied metadata.` });
       }
     }
 
-    // Signal 7: Consortium blacklist check
-    const bl = Store.get(KEYS.blacklist);
-    const blMatch = bl.find(b => b.number === sender);
-    if (blMatch) {
+    const lowerText = text.toLowerCase();
+    const urgentMatches = nlp.contextLabel === 'benign' ? [] : URGENCY_MARKERS.filter(marker => lowerText.includes(marker));
+    const urgentContribution = Math.min(10, urgentMatches.length * 4);
+    score += urgentContribution;
+    if (urgentMatches.length) {
+      triggerReasons.push({ signal: 'URGENT_TONE', weight: urgentContribution, detail: `${urgentMatches.length} urgency indicator(s): ${urgentMatches.join(', ')}` });
+    }
+
+    if (nlp.credentialRequest) {
+      score += 35;
+      triggerReasons.push({ signal: 'CREDENTIAL_REQUEST', weight: 35, detail: 'The message appears to ask the recipient to disclose or enter a sensitive credential.' });
+    }
+
+    if (type === 'call' && duration !== null && duration >= 0 && duration < 5 && nlp.credentialRequest) {
+      score += 8;
+      triggerReasons.push({ signal: 'SHORT_CALL_WITH_CREDENTIAL_REQUEST', weight: 8, detail: `Short call (${duration}s) combined with a credential request.` });
+    }
+
+    const blacklist = Store.get(KEYS.blacklist);
+    const blacklistMatch = blacklist.find(entry => entry.number === sender);
+    if (blacklistMatch) {
       score += 25;
-      triggerReasons.push({ signal: 'BLACKLIST_MATCH', weight: 25, detail: `Sender found in blacklist: "${blMatch.reason}" (reported ${blMatch.date})` });
+      triggerReasons.push({ signal: 'LOCAL_DEMO_WATCHLIST_MATCH', weight: 25, detail: 'Sender matches an entry in this browser’s local demonstration watchlist.' });
     }
 
-    // Signal 8: Consortium entity list check
     const consortium = Store.get(KEYS.consortiumList);
-    const cMatch = consortium.find(c => c.number === sender);
-    if (cMatch) {
-      score += 20;
-      triggerReasons.push({ signal: 'CONSORTIUM_FLAG', weight: 20, detail: `Entity flagged by consortium network: ${cMatch.entityType} (${cMatch.region})` });
+    const consortiumMatch = consortium.find(entry => entry.number === sender);
+    if (consortiumMatch) {
+      score += 15;
+      triggerReasons.push({ signal: 'LOCAL_DEMO_LIST_MATCH', weight: 15, detail: 'Sender matches an entry in this browser’s local demonstration list.' });
     }
 
-    // Clamp score
-    let riskScore = Math.min(100, Math.round(score));
-
-    // Determine verdict and action
+    const riskScore = Math.min(100, Math.round(score));
     let recommendedAction, verdict, verdictClass;
     if (riskScore >= 70) { recommendedAction = 'BLOCK'; verdict = 'BLOCKED'; verdictClass = 'blocked'; }
     else if (riskScore >= 35) { recommendedAction = 'WARN'; verdict = 'WARNING'; verdictClass = 'warning'; }
     else { recommendedAction = 'ALLOW'; verdict = 'SAFE'; verdictClass = 'safe'; }
 
-    // Threat category mapping
     let threatCategory = 'Safe';
     if (recommendedAction !== 'ALLOW') {
-      if (type === 'sms' && (nlp.contextLabel === 'phishing' || nlp.contextLabel === 'credential_theft')) threatCategory = 'SMS Phishing';
+      if (nlp.contextLabel === 'phishing' || nlp.contextLabel === 'credential_theft') threatCategory = 'SMS Phishing';
       else if (nlp.contextLabel === 'impersonation') threatCategory = 'Impersonation';
-      else if (type === 'call') threatCategory = 'Voice Spoofing';
-      else threatCategory = 'SMS Phishing';
+      else if (type === 'call') threatCategory = 'Suspicious Call';
+      else threatCategory = 'Suspicious Message';
     }
 
     return {
@@ -314,23 +304,14 @@
       timestamp: new Date().toISOString()
     };
   }
-
-  // ── LINE TYPE DETECTION ──────────────────────────────────────────────
   function detectLineType(number) {
     if (!number) return 'unknown';
-    if (/^\+?1\d{10}$/.test(number.replace(/\s/g, ''))) return 'international';
-    if (VOIP_PATTERNS.some(p => p.test(number.replace(/\s/g, '')))) return 'suspicious_pattern';
-    if (/^09\d{8}$/.test(number)) return 'mobile';
-    if (/^07\d{8}$/.test(number)) return 'mobile';
-    if (/^011\d{7}$/.test(number)) return 'VoIP';
-    // Hash-based pseudo-classification
-    const hash = number.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-    if (hash % 4 === 0) return 'VoIP';
-    if (hash % 7 === 0) return 'international';
-    return 'mobile';
+    const normalized = String(number).replace(/[\\s()-]/g, '');
+    if (/^(?:09|07)\\d{8}$/.test(normalized) || /^(?:\\+251|251)9\\d{8}$/.test(normalized)) return 'mobile';
+    if (/^011\\d{7}$/.test(normalized) || /^(?:\\+251|251)11\\d{7}$/.test(normalized)) return 'fixed_line';
+    if (/^\\+\\d{8,15}$/.test(normalized)) return 'international';
+    return 'unknown';
   }
-
-  // ── VELOCITY SIMULATION ──────────────────────────────────────────────
   function simulateVelocity(sender) {
     const hash = (sender || '').split('').reduce((a, c) => a + c.charCodeAt(0) * 7, 0);
     const base = hash % 80;
@@ -350,7 +331,7 @@
         language_confidence: result.nlp.languageConfidence,
         context: result.nlp.contextLabel,
         context_confidence: result.nlp.contextConfidence,
-        model_confidence: result.nlp.modelConfidence,
+        heuristic_confidence: result.nlp.heuristicConfidence,
         trigger_count: result.nlp.triggerCount,
         detected_terms: result.nlp.triggers.map(t => ({ term: t.term, weight: t.weight, category: t.category, language: t.language }))
       },
@@ -412,28 +393,33 @@
   // ── ANOMALY DETECTION ────────────────────────────────────────────────
   function detectAnomalies(cdr, recentCDRs) {
     const anomalies = [];
+    const elapsed = event => new Date(cdr.timestamp).getTime() - new Date(event.timestamp).getTime();
+    const sameSubscriber = recentCDRs.filter(event => event.imsi === cdr.imsi && elapsed(event) >= 0);
 
-    // Velocity spike: same IMSI > 10 in 5 min
-    const sameIMSI = recentCDRs.filter(c => c.imsi === cdr.imsi && new Date(cdr.timestamp) - new Date(c.timestamp) < 300000);
-    if (sameIMSI.length > 10) anomalies.push({ type: 'VELOCITY_SPIKE', severity: 'high', detail: `${sameIMSI.length} events from same IMSI in 5 min` });
+    const sameIMSI = sameSubscriber.filter(event => elapsed(event) < 300000);
+    if (sameIMSI.length > 10) anomalies.push({
+      type: 'VELOCITY_SPIKE',
+      severity: 'high',
+      detail: `${sameIMSI.length} synthetic events from the same IMSI within five minutes.`
+    });
 
-    // Geographic impossibility: different towers in impossible timeframe
-    const recentTowers = recentCDRs.filter(c => c.imsi === cdr.imsi && new Date(cdr.timestamp) - new Date(c.timestamp) < 120000);
-    if (recentTowers.length > 0) {
-      const otherTowers = recentTowers.map(t => t.cellTower).filter(t => t !== cdr.cellTower);
-      if (otherTowers.length > 0) {
-        anomalies.push({ type: 'GEO_IMPOSSIBILITY', severity: 'high', detail: `IMSI appeared at ${cdr.cellTower} and ${[...new Set(otherTowers)].join(', ')} within 2 min` });
-      }
-    }
+    const recentTowers = sameSubscriber.filter(event => elapsed(event) < 120000);
+    const otherTowers = [...new Set(recentTowers.map(event => event.cellTower).filter(tower => tower && tower !== cdr.cellTower))];
+    if (otherTowers.length > 0) anomalies.push({
+      type: 'TOWER_CHANGE_REVIEW',
+      severity: 'medium',
+      detail: `Multiple tower IDs (${cdr.cellTower}, ${otherTowers.join(', ')}) appear within two minutes. This needs geographic and mobility context; it is not proof of impossible travel.`
+    });
 
-    // IMEI swap: same IMSI, different IMEI
-    const sameIMSIDiffIMEI = recentCDRs.filter(c => c.imsi === cdr.imsi && c.imei !== cdr.imei);
-    if (sameIMSIDiffIMEI.length > 2) anomalies.push({ type: 'IMEI_SWAP', severity: 'medium', detail: `${sameIMSIDiffIMEI.length} IMEI changes for same IMSI` });
+    const sameIMSIDiffIMEI = sameSubscriber.filter(event => event.imei && cdr.imei && event.imei !== cdr.imei);
+    if (sameIMSIDiffIMEI.length > 2) anomalies.push({
+      type: 'IMEI_CHANGE_REVIEW',
+      severity: 'medium',
+      detail: `${sameIMSIDiffIMEI.length} differing IMEI values were observed for the same synthetic IMSI; validate device-change context.`
+    });
 
     return anomalies;
   }
-
-  // ── AGENTIC AI CASE GENERATOR ────────────────────────────────────────
   function generateCase(tx) {
     const risk = scoreRisk(tx);
     if (risk.risk_score < 70) return null;
@@ -497,12 +483,12 @@
 
   // ── CONSORTIUM BLACKLIST SYNC ────────────────────────────────────────
   function anonymizeEntity(number) {
-    // Anonymize by hashing (simulated)
+    // Demonstration-only 32-bit hash. It is NOT SHA-256 and is NOT privacy-safe.
     let hash = 0;
-    for (let i = 0; i < number.length; i++) hash = ((hash << 5) - hash + number.charCodeAt(i)) | 0;
-    return 'SHA256:' + Math.abs(hash).toString(16).padStart(8, '0') + '****';
+    const value = String(number || '');
+    for (let i = 0; i < value.length; i++) hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0;
+    return 'DEMO-HASH:' + (hash >>> 0).toString(16).padStart(8, '0');
   }
-
   function seedConsortium() {
     const existing = Store.get(KEYS.consortiumList);
     if (existing.length > 0) return;
@@ -600,33 +586,35 @@
   // ── USER REPORTING ───────────────────────────────────────────────────
   function submitReport(report) {
     const reports = Store.get(KEYS.userReports);
-    // Check if number already reported
-    let existing = reports.find(r => r.number === report.number);
+    const submittedNumber = String(report.number || '').trim();
+    const existing = reports.find(entry => entry.number === submittedNumber);
+    const newReport = {
+      text: String(report.messageText || '').slice(0, 2000),
+      date: new Date().toISOString(),
+      reporter: String(report.reporterName || 'anonymous').slice(0, 80),
+      status: 'pending'
+    };
+
     if (existing) {
       existing.reportCount = (existing.reportCount || 1) + 1;
       existing.reports = existing.reports || [];
-      existing.reports.push({ text: report.messageText, date: new Date().toISOString(), reporter: report.reporterName || 'anonymous' });
+      existing.reports.push(newReport);
     } else {
-      existing = {
+      reports.unshift({
         id: genId(),
-        number: report.number,
+        number: submittedNumber,
         reportCount: 1,
         category: report.category || 'scam_attempt',
-        reports: [{ text: report.messageText, date: new Date().toISOString(), reporter: report.reporterName || 'anonymous' }],
-        date: new Date().toISOString()
-      };
-      reports.unshift(existing);
+        reports: [newReport],
+        date: new Date().toISOString(),
+        status: 'pending'
+      });
     }
+
     Store.set(KEYS.userReports, reports.slice(0, 500));
-
-    // Auto-add to blacklist if reported 3+ times
-    if (existing.reportCount >= 3) {
-      addToBlacklist(report.number, `User-reported scam (${existing.reportCount} reports)`, 'community');
-    }
-
-    return existing;
+    // Community reports are unverified. Never auto-blacklist from report volume alone.
+    return existing || reports[0];
   }
-
   function addToBlacklist(number, reason, source) {
     const bl = Store.get(KEYS.blacklist);
     if (!bl.find(b => b.number === number)) {
@@ -777,7 +765,7 @@
   // ── EXPORT ────────────────────────────────────────────────────────────
   global.FTI = {
     init, Store, KEYS, genId,
-    classifyNLP, scoreRisk, buildJSONResponse,
+    classifyNLP, scoreRisk, buildJSONResponse, escapeHTML,
     generateCDR, detectAnomalies,
     generateCase, detectLanguage,
     anonymizeEntity, seedConsortium, syncToConsortium, checkConsortium,
