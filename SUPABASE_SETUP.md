@@ -31,7 +31,7 @@ All tables use Row Level Security and owner-scoped policies. Anonymous table pri
 5. To deploy later, keep this public configuration in the site bundle. Never add a secret key to Vercel client-side variables or frontend files.
 
 ## Migration
-The database migration is mirrored in `supabase/migrations/20261212124159_fraudx_phase4_cloud_access.sql`.
+The database migrations are mirrored in `supabase/migrations/20261212124159_fraudx_phase4_cloud_access.sql` and `supabase/migrations/20261212125152_fraudx_event_upsert_index.sql`.
 
 ## Authentication URL configuration
 
