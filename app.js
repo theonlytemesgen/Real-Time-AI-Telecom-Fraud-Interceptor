@@ -640,12 +640,14 @@
     if (idx >= 0) rules[idx] = rule;
     else rules.push({ ...rule, id: rule.id || genId() });
     Store.set(KEYS.rules, rules);
+    if (global.FraudXCloud) global.FraudXCloud.saveRule(rule).catch(error => console.error('Could not save rule to cloud:', error));
     return rules;
   }
 
   function deleteRule(id) {
     const rules = getRules().filter(r => r.id !== id);
     Store.set(KEYS.rules, rules);
+    if (global.FraudXCloud) global.FraudXCloud.deleteRule(id).catch(error => console.error('Could not delete cloud rule:', error));
     return rules;
   }
 
@@ -755,15 +757,17 @@
   function addToBlacklist(number, reason, source) {
     const bl = Store.get(KEYS.blacklist);
     if (!bl.find(b => normalizePhoneNumber(b.number) === normalizePhoneNumber(number))) {
-      bl.unshift({
+      const entry = {
         id: genId(),
-        number,
+        number: normalizePhoneNumber(number),
         reason,
         source: source || 'system',
         date: new Date().toISOString().slice(0, 10),
         addedAt: new Date().toISOString()
-      });
+      };
+      bl.unshift(entry);
       Store.set(KEYS.blacklist, bl.slice(0, 500));
+      if (global.FraudXCloud) global.FraudXCloud.saveBlacklist(entry).catch(error => console.error('Could not save watchlist entry to cloud:', error));
     }
     return bl;
   }
@@ -927,6 +931,10 @@
     seedTraffic();
     seedConsortium();
     refreshTrafficScores();
+    if (global.FraudXCloud) {
+      global.FraudXCloud.mountUI();
+      global.FraudXCloud.init().catch(error => console.error('FraudX cloud initialization failed:', error));
+    }
   }
 
   // ── EXPORT ────────────────────────────────────────────────────────────
@@ -940,7 +948,8 @@
     getRules, saveRule, deleteRule, runShadowTest, evaluateRuleCondition, DEFAULT_RULES,
     submitReport, addToBlacklist,
     donutChart, barChart, lineChart,
-    getStats, animateCount, refreshTrafficScores, PAGES
+    getStats, animateCount, refreshTrafficScores, PAGES,
+    Cloud: global.FraudXCloud || null
   };
 
 })(window);
