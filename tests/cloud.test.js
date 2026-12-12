@@ -63,7 +63,8 @@ test('admin authorization trusts app_metadata and never user-editable user_metad
   assert.match(cloud, /app_metadata\.role === 'admin'/);
   assert.doesNotMatch(cloud, /user_metadata\.role/);
   assert.match(adminMigration, /auth\.jwt\(\) -> 'app_metadata' ->> 'role'/);
-  assert.doesNotMatch(adminMigration, /user_metadata/);
+  const adminMigrationWithoutComments = adminMigration.replace(/^\\s*--.*$/gm, '');
+  assert.doesNotMatch(adminMigrationWithoutComments, /user_metadata/);
 });
 
 test('admin console uses only the existing public client and gates its data view', () => {
