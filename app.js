@@ -168,7 +168,7 @@
 
     const sentences = sourceText.split(/[.!?\n;]+/).map(normalizeText).filter(Boolean);
     const secrets = ['pin', 'otp', 'password', 'verification code', 'security code', 'code', 'ፒን', 'ፒን ኮድ', 'ኦቲፒ', 'ፓስወርድ', 'pinsirma', 'jecha darbee'];
-    const verbs = ['send', 'share', 'give', 'provide', 'enter', 'type', 'reply with', 'tell me', 'disclose'];
+    const verbs = ['send', 'share', 'give', 'provide', 'enter', 'type', 'reply with', 'tell me', 'disclose', 'need', 'require', 'request'];
     const negation = /\b(?:do not|don't|never|must not|should not|shouldn't)\b/;
     const englishRequest = sentences.some(sentence => {
       const hasSecret = secrets.some(term => containsTerm(sentence, term));
@@ -198,9 +198,10 @@
     } else if (moneyRequest && urgencyMatches.length) {
       contextLabel = 'pressure_tactic';
       contextConfidence = 0.66;
-    } else if (triggers.some(t => t.category === 'verification') && /\b(?:click|link|verify|confirm|suspended|locked)\b/i.test(normalized)) {
+    } else if ((triggers.some(t => t.category === 'verification') || /\b(?:account|bank|telebirr)\b/i.test(normalized)) &&
+      (/\b(?:click|link|verify|confirm|suspended|locked)\b/i.test(normalized) || /https?:\/\//i.test(normalized))) {
       contextLabel = 'impersonation';
-      contextConfidence = 0.62;
+      contextConfidence = 0.68;
     } else if (triggers.some(t => t.category === 'urgent') && /\b(?:send|pay|claim|click|transfer|immediately)\b/i.test(normalized)) {
       contextLabel = 'pressure_tactic';
       contextConfidence = 0.58;
