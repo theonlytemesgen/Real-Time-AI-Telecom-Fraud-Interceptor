@@ -38,9 +38,9 @@ The database migrations are mirrored in `supabase/migrations/20261212124159_frau
 Before testing sign-up on the deployed site, open Supabase **Authentication → URL Configuration**:
 - Set the Site URL to the actual deployed FraudX origin.
 - Add the exact site-root URL (including the trailing `/`) to the Redirect URLs allow-list. If you use preview domains, add only the specific preview URLs you intend to test.
-- The app requests an email confirmation redirect to the current page origin. If email confirmation is enabled, users must follow the confirmation link before signing in.
+- The app requests an email confirmation redirect to the site root (`https://your-deployed-origin/`). If email confirmation is enabled, users must follow the confirmation link before signing in.
 
-The repository currently records `https://fraudx-pi.vercel.app` as its homepage, but verify the actual active Vercel domain before setting the Site URL. No deployment or Auth URL setting was changed during Phase 4.
+The repository currently records `https://fraudx-pi.vercel.app` as its homepage, but verify the actual active Vercel domain before setting the Site URL. No deployment or Auth URL setting was changed during Phase 5.
 
 
 ## Phase 5 hardening notes
