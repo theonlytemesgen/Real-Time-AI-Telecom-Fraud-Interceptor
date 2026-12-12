@@ -275,3 +275,24 @@ test('evaluation script parses and package exposes the evaluate command', () => 
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts.evaluate, 'node scripts/evaluate.js');
 });
+
+
+test('Amharic PIN suffix variant is detected and not mislabelled Tigrinya', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'ፒንካን ይላኩ' });
+  assert.equal(result.nlp.language, 'amharic');
+  assert.equal(result.nlp.credentialRequest, true);
+  assert.ok(result.risk_score >= 35);
+});
+
+test('Tigrinya-specific markers take precedence over generic Ge\'ez script detection', () => {
+  const FTI = makeEngine();
+  assert.equal(FTI.detectLanguage('ፒን ሕጂ ስደድ').lang, 'tigrinya');
+  assert.equal(FTI.detectLanguage('ጽባሕ ክንራኸብ ኢና').lang, 'tigrinya');
+});
+
+test('common Afaan Oromo greeting markers are recognized provisionally', () => {
+  const FTI = makeEngine();
+  assert.equal(FTI.detectLanguage('Akkam jirta?').lang, 'oromo');
+  assert.equal(FTI.detectLanguage('Boru wal argina.').lang, 'oromo');
+});
