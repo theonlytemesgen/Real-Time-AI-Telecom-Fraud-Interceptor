@@ -190,3 +190,42 @@ GitHub Actions run [#29](https://github.com/theonlytemesgen/Real-Time-AI-Telecom
 - Amharic, Afaan Oromo, and Tigrinya phrase patterns still require review by fluent native speakers. No claim of full multilingual coverage is made.
 - Evidence sentences currently cover supported credential-request patterns; they are not a complete natural-language explanation for every possible signal.
 - No model training, dataset accuracy evaluation, Supabase connection, live telecom integration, or deployment was performed in Phase 2.
+
+
+---
+
+## Phase 3 remediation update — 12 December 2026
+
+**Scope:** Synthetic dataset preparation, reproducible evaluation and initial language-rule corrections. No ML model was trained.
+
+### New files and commands
+
+- `data/evaluation-cases.json`: 28 authored synthetic SMS examples, 14 provisionally labelled fraud and 14 benign. The set includes English, Amharic, Afaan Oromo and Tigrinya.
+- `scripts/evaluate.js`: reproducible evaluator reporting TP, FP, TN, FN, precision, recall, F1, accuracy and false-positive rate, overall and by intended language group. It also reports language-identification mismatches and case IDs for errors.
+- `DATASET_GUIDE.md`: documents the current dataset's provenance, limitations, future benchmark methodology and privacy safeguards.
+- `npm run evaluate`: runs the evaluator. GitHub Actions now runs both `npm test` and `npm run evaluate`.
+
+### Findings and targeted corrections
+
+The first run on the 28-example development set found one missed Amharic PIN suffix variant and confusion between Amharic/Tigrinya and between Oromo/English for short examples. The rules were updated to cover the observed Amharic suffix and to use additional provisional Tigrinya/Oromo language markers. Regression tests were added for these cases.
+
+### Latest synthetic development-set result
+
+The latest GitHub Actions run completed successfully. On this exact 28-example synthetic set, at the warning threshold of 35:
+
+- Overall: TP 14, FP 0, TN 14, FN 0.
+- Precision 100%, recall 100%, F1 100%, accuracy 100%, false-positive rate 0%.
+- Per-language groups: 16 English examples, 4 Amharic, 4 Afaan Oromo, and 4 Tigrinya; each group scored 100% on this set and all 4 language groups matched the expected language labels for these examples.
+- Regression tests and the synthetic evaluation command both completed successfully.
+
+**Critical interpretation:** These are not real-world accuracy figures. The dataset is very small, entirely synthetic, manually labelled, and was used to discover and tune rules. It is a development/regression set, not an independent locked test set. A 0% observed false-positive rate here does not imply a 0% real-world false-positive rate. The language examples and labels still require fluent native-speaker review.
+
+### Next requirements before ML or public accuracy claims
+
+- Build a substantially larger, independently reviewed dataset with realistic benign hard negatives and varied fraud patterns.
+- Have at least two fluent annotators label each non-English example and adjudicate disagreements.
+- Create separate development and locked test sets, preventing near-duplicate campaign/template leakage.
+- Report sample counts and uncertainty; mark small language groups as insufficient evidence.
+- Do not collect or publish private subscriber messages, phone numbers, OTPs, PINs, passwords, call recordings or identifiable telecom metadata without appropriate consent, safeguards and review.
+
+No Supabase connection, ML training, live telecom integration, blocking, or deployment was performed in Phase 3.
