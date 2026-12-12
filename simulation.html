@@ -86,7 +86,7 @@
           <!-- Verdict -->
           <div style="text-align:center;margin:20px 0" id="verdictContainer"></div>
           <!-- Action -->
-          <div style="text-align:center;margin-bottom:20px" id="actionContainer"></div><div id="resultExplanation" style="margin-top:14px;color:var(--text-dim);font-size:13px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary btn-sm" onclick="exportCurrentAnalysis()">Export analysis</button><button class="btn btn-secondary btn-sm" onclick="compareRecentAnalyses()">Compare latest two</button></div><div id="comparisonOutput" style="margin-top:10px"></div>
+          <div style="text-align:center;margin-bottom:20px" id="actionContainer"></div><div id="resultExplanation" style="margin-top:14px;color:var(--text-dim);font-size:13px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary btn-sm" onclick="exportCurrentAnalysis()">Export analysis</button><button class="btn btn-secondary btn-sm" onclick="compareRecentAnalyses()">Compare latest two</button><a class="btn btn-secondary btn-sm" href="investigations.html" style="text-decoration:none">Open case review</a></div><div id="comparisonOutput" style="margin-top:10px"></div>
         </div>
       </div>
 
@@ -269,7 +269,7 @@
   function exportCurrentAnalysis() {
     const current = FTI.Store.get(FTI.KEYS.traffic)[0];
     if (!current) { alert('Run an analysis first.'); return; }
-    const report = { exportedAt: new Date().toISOString(), scoreType: 'heuristic risk score, not calibrated probability', sender: current.sender, type: current.type, riskScore: current.riskScore, verdict: current.verdict, language: current.nlp && current.nlp.language, signals: (current.triggers || []).map(t => ({signal:t.signal, weight:t.weight})) };
+    const report = { schemaVersion: 1, exportedAt: new Date().toISOString(), analysisId: current.id, analyzedAt: current.timestamp, scoringVersion: FTI.SCORING_CONFIG.version, scoreType: 'heuristic risk score, not calibrated probability', scoreRange: '0-100', sender: current.sender, type: current.type, riskScore: current.riskScore, verdict: current.verdict, language: current.nlp && current.nlp.language, signalCount: (current.triggers || []).length, signals: (current.triggers || []).map(t => ({ signal: t.signal, weight: t.weight })), limitations: ['Rule-based prototype; not a trained ML model.', 'Score is not a calibrated probability.', 'No live telecom interception or blocking is connected.'] };
     const blob = new Blob([JSON.stringify(report, null, 2)], {type:'application/json'});
     const url = URL.createObjectURL(blob); const link = document.createElement('a');
     link.href = url; link.download = 'fraudx-analysis-' + Date.now() + '.json';
