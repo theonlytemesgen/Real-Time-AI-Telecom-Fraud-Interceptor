@@ -165,7 +165,8 @@
     const sender = document.getElementById('senderInput').value.trim();
     const type = document.getElementById('typeSelect').value;
     const text = document.getElementById('textInput').value.trim();
-    const duration = type === 'call' ? parseInt(document.getElementById('durationInput').value) || 0 : null;
+    const durationValue = document.getElementById('durationInput').value;
+    const duration = type === 'call' && durationValue !== '' ? Number(durationValue) : null;
 
     if (!sender || !text) {
       alert('Please enter a sender number and message text.');
