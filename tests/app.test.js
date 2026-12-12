@@ -211,3 +211,18 @@ test('report page does not claim unverified reports boost risk scores', () => {
   assert.doesNotMatch(html, /\+25% risk boost/i);
   assert.match(html, /do not increase risk scores/i);
 });
+
+test('a standalone winner/game word does not activate the reward-phishing context', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'I know you won the game, winner!' });
+  assert.equal(result.nlp.contextLabel, 'benign');
+  assert.equal(result.risk_score, 0);
+  assert.equal(result.verdict, 'SAFE');
+});
+
+test('a concrete prize and claim lure still activates reward-phishing context', () => {
+  const FTI = makeEngine();
+  const result = FTI.scoreRisk({ text: 'Congratulations! You won 50000 Birr telebirr reward. Claim now' });
+  assert.equal(result.nlp.contextLabel, 'phishing');
+  assert.ok(result.risk_score >= 35);
+});
