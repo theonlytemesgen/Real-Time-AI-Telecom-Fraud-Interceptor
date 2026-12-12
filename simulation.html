@@ -63,6 +63,11 @@
           <button class="pill" onclick="loadScenario(2)" style="text-align:left;white-space:normal">Amharic Phishing — "ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት ቅናትዎን ይግቡ"</button>
           <button class="pill" onclick="loadScenario(3)" style="text-align:left;white-space:normal">Safe Message — "Your telebirr OTP is 847392" (legitimate)</button>
           <button class="pill" onclick="loadScenario(4)" style="text-align:left;white-space:normal">Oromo Scam — "dhibbantaa maallaqa sirra ergaa pinsirma kee ergi"</button>
+          <button class="pill" onclick="loadScenario(5)" style="text-align:left;white-space:normal">Tigrinya — synthetic credential request</button>
+          <button class="pill" onclick="loadScenario(6)" style="text-align:left;white-space:normal">English — urgent payment call</button>
+          <button class="pill" onclick="loadScenario(7)" style="text-align:left;white-space:normal">English — password and PIN request</button>
+          <button class="pill" onclick="loadScenario(8)" style="text-align:left;white-space:normal">Benign — delivery update</button>
+          <button class="pill" onclick="loadScenario(9)" style="text-align:left;white-space:normal">Benign — ordinary call</button>
         </div>
       </div>
     </div>
@@ -125,7 +130,12 @@
     { sender: '0119876543', type: 'call', text: 'Urgent: Your account will be suspended. Send PIN to verify', duration: 3 },
     { sender: '0712345678', type: 'sms', text: 'ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት ቅናትዎን ይግቡ', duration: null },
     { sender: '0912345678', type: 'sms', text: 'Your telebirr OTP is 847392', duration: null },
-    { sender: '0987654321', type: 'sms', text: 'dhibbantaa maallaqa sirra ergaa pinsirma kee ergi', duration: null }
+    { sender: '0987654321', type: 'sms', text: 'dhibbantaa maallaqa sirra ergaa pinsirma kee ergi', duration: null },
+    { sender: '0920000001', type: 'sms', text: 'ተሌብር ፒን ኮድ ኣካውንት ምርጓጋ ኣስቸኳይ', duration: null },
+    { sender: '0110000002', type: 'call', text: 'I am calling from customer service. Pay this fee immediately or your account will close.', duration: 18 },
+    { sender: '0910000003', type: 'sms', text: 'Your account needs verification. Reply with your password and PIN now.', duration: null },
+    { sender: '0910000004', type: 'sms', text: 'Your parcel is ready for collection. Visit the official office with your tracking number.', duration: null },
+    { sender: '0910000005', type: 'call', text: 'Hello, I am calling to confirm the meeting time tomorrow. Thank you.', duration: 42 }
   ];
 
   function toggleFields() {
