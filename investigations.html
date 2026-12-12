@@ -154,7 +154,7 @@
         ${c.callerHistory.length > 0 ? `
         <div class="section-label">Caller History (${c.callerHistory.length} prior events)</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">
-          ${c.callerHistory.map(h => `<span class="tag tag-${h.verdictClass || 'safe'}" style="font-size:11px">${FTI.escapeHTML(h.verdict)} ${h.riskScore}%</span>`).join('')}
+          ${c.callerHistory.map(h => `<span class="tag tag-${h.verdictClass || 'safe'}" style="font-size:11px">${FTI.escapeHTML(h.verdict)} ${h.riskScore}/100</span>`).join('')}
         </div>` : ''}
 
         <div class="section-label">Recommended Mitigation Strategy</div>
