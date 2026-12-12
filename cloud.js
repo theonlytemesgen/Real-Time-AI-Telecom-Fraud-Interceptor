@@ -191,7 +191,10 @@
     const failed = requests.find((result) => result.error);
     if (failed) throw failed.error;
 
-    // Ignore a late response if the account changed while requests were in flight.\n    if (!currentUser || currentUser.id !== userId) return;\n\n    mergeArray('traffic', requests[0].data.map(mapEvent));
+    // Ignore a late response if the account changed while requests were in flight.
+    if (!currentUser || currentUser.id !== userId) return;
+
+    mergeArray('traffic', requests[0].data.map(mapEvent));
     mergeArray('investigations', requests[2].data.map(mapCase));
     mergeArray('rules', requests[3].data.map(mapRule));
     mergeArray('blacklist', requests[4].data.map(mapBlacklist));
