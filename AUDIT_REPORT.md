@@ -118,3 +118,45 @@ The current report and blacklist policies are private to each user; they do not 
 5. Run manual browser QA on desktop and mobile, then add automated regression tests and accessibility checks.
 
 **Audit conclusion:** the repository is syntactically consistent and several important prototype defects have been corrected. The site is suitable for a clearly labeled demonstration and further development, but it must not be presented or used as a live telecom protection system yet.
+
+
+---
+
+## Phase 1 remediation update — 12 December 2026
+
+This section supersedes any earlier statements above that conflict with the current Phase 1 branch.
+
+**Implementation branch:** `fraudx-phase1-bugfixes`  
+**Review pull request:** [#1 — FraudX Phase 1 fixes](https://github.com/theonlytemesgen/Real-Time-AI-Telecom-Fraud-Interceptor/pull/1)  
+**Merge/deployment status:** The changes are on a separate branch and have not been merged into `main` or deployed.
+
+### Fixes made in Phase 1
+
+- Credential-request detection now recognizes the tested English, Amharic, Afaan Oromo, and Tigrinya PIN-request examples.
+- Negation is evaluated within its sentence, so a warning sentence cannot cancel a separate request sentence.
+- Latin-script keyword matching uses token boundaries; punctuation such as a colon no longer makes ordinary English text unknown.
+- Urgent money requests and account-lockout messages paired with suspicious links receive warning-level heuristic scores.
+- The two UI pages now read the engine's `recommended_action` property.
+- Automatic `syncToConsortium` calls were removed from simulation and CDR processing. Manual user-triggered additions on the demo-list page remain.
+- Ethiopian local and international mobile-number formats are normalized for report grouping, blacklist matching, and demo-watchlist lookup.
+- Existing traffic scores are recalculated through the current engine when a page initializes. Seed records are generated with engine-derived scores.
+- Case status is visible after review/resolution actions. Case summaries omit velocity when no velocity metadata exists.
+- Rules Lab evaluates a restricted set of supported expressions (keyword, velocity, line type, urgency count, and blacklist match). Unsupported expressions are rejected. Its output is limited to match counts because there is no labeled ground truth.
+- Synthetic IMSI, IMEI, and tower fields are explicitly labeled as synthetic demo metadata.
+- UI labels now describe block recommendations and heuristic scores rather than claiming that communications were blocked or that scores are probabilities.
+- The Report page no longer promises a +25% score boost from unverified reports. Unverified reports are grouped and displayed but do not increase risk scores or automatically blacklist senders.
+
+### Regression tests
+
+The repository now includes `tests/app.test.js`, `package.json`, and a GitHub Actions workflow.
+
+The latest recorded run for the Phase 1 branch executed `npm test` with **27 tests passed and 0 failed**. The suite covers the listed detection regressions, phone-number normalization, report grouping, Rules Lab condition evaluation, case-summary handling, action-property usage, removal of automatic synchronization, dashboard score recalculation, and syntax parsing of inline scripts in all eight HTML pages.
+
+### Current limitations and items not validated in this phase
+
+- The score remains an additive heuristic score from 0 to 100. It is not a calibrated probability and has no measured precision, recall, false-positive rate, Brier score, or reliability curve.
+- Amharic, Afaan Oromo, and Tigrinya phrase patterns are provisional and require native-speaker review.
+- Community reports remain unverified. A future reviewed/moderated workflow is required before report evidence can influence a sender's score.
+- The Supabase tables and RLS claims in the earlier audit were not independently rechecked during Phase 1. The frontend still uses browser `localStorage`; no Supabase login or persistence has been added.
+- Browser visual testing, real-device mobile/desktop testing, live deployment verification, and telecom integration testing were not performed in this phase.
+- FraudX still cannot intercept, block, or restrict real SMS, calls, phone numbers, or transactions.
