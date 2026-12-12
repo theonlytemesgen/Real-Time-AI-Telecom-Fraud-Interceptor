@@ -7,6 +7,7 @@ const root = path.resolve(__dirname, '..');
 const cloud = fs.readFileSync(path.join(root, 'cloud.js'), 'utf8');
 const config = fs.readFileSync(path.join(root, 'supabase-config.js'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261212124159_fraudx_phase4_cloud_access.sql'), 'utf8');
+const upsertMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261212125152_fraudx_event_upsert_index.sql'), 'utf8');
 
 test('cloud client uses the public publishable key, never a secret key', () => {
   assert.match(config, /sb_publishable_/);
@@ -20,7 +21,23 @@ test('synthetic and generated CDR records are excluded from cloud persistence', 
 
 test('raw analyzed SMS and call text is not stored in fraud_events by default', () => {
   assert.match(cloud, /message_text: null/);
-  assert.match(cloud, /Raw SMS\/call text is not stored by default/);
+  assert.match(cloud, /Message bodies, evidence sentences, matched terms and free-form trigger details are not stored/);
+});
+
+test('cloud event metadata uses an allow-list and omits message evidence', () => {
+  const helper = cloud.match(/function safeEventAnalysis\(record\) \{([\s\S]*?)\n  \}\n\n  function mapEvent/);
+  assert.ok(helper, 'safeEventAnalysis helper should exist');
+  assert.doesNotMatch(helper[1], /evidenceSentences|credentialRequestEvidence|matchedTerms|record\.text|item\.detail/);
+  assert.match(helper[1], /triggerCount/);
+  assert.match(helper[1], /trigger_reasons: triggerReasons/);
+});
+
+test('cloud loading ignores stale responses after the signed-in account changes', () => {
+  assert.match(cloud, /if \(!currentUser \|\| currentUser\.id !== userId\) return/);
+});
+
+test('email confirmation redirects to the site root', () => {
+  assert.match(cloud, /emailRedirectTo: global\.location\.origin \+ '\/'/);
 });
 
 test('report text is stored only when the user opts in', () => {
@@ -34,6 +51,28 @@ test('database migration removes anonymous grants and retains authenticated owne
   assert.match(migration, /BLOCK_RECOMMENDED/);
 });
 
+test('event upsert index is non-partial and matches the onConflict columns', () => {
+  assert.match(upsertMigration, /CREATE UNIQUE INDEX fraud_events_user_external_id_uidx\s+ON public\.fraud_events \(user_id, external_id\)/);
+  assert.doesNotMatch(upsertMigration, /WHERE\s+external_id/i);
+  assert.match(cloud, /onConflict: 'user_id,external_id'/);
+});
+
 test('cloud module parses as JavaScript', () => {
   assert.doesNotThrow(() => new Function(cloud));
+});
+
+test('all app pages load the cloud configuration and client', () => {
+  const pages = ['index.html', 'simulation.html', 'dashboard.html', 'cdr-stream.html', 'consortium.html', 'investigations.html', 'report.html', 'rules-lab.html'];
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    assert.match(html, /supabase-config\.js/, page + ' should load public cloud config');
+    assert.match(html, /cloud\.js/, page + ' should load cloud client');
+  }
+});
+
+test('global styles include narrow-screen and mobile table handling', () => {
+  const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+  assert.match(css, /@media \(max-width: 760px\)/);
+  assert.match(css, /@media \(max-width: 420px\)/);
+  assert.match(css, /-webkit-overflow-scrolling: touch/);
 });

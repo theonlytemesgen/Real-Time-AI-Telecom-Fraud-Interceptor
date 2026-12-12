@@ -478,3 +478,32 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 ::-webkit-scrollbar-track { background: var(--bg-0); }
 ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--teal-dim); }
+
+
+/* ── PHASE 5 RESPONSIVE AND MEDIA POLISH ─────────────────────────────── */
+img { max-width: 100%; }
+
+@media (max-width: 760px) {
+  .navbar { padding-left: 14px; padding-right: 14px; gap: 6px; }
+  .nav-brand { font-size: 15px; gap: 7px; }
+  .container { padding: 24px 16px; }
+  .page-header h1 { font-size: 23px; line-height: 1.25; flex-wrap: wrap; }
+  .page-header .subtitle { font-size: 14px; }
+  .card, .stat-card { padding: 18px; }
+  .stat-card .stat-value { font-size: 30px; }
+  .hero { padding: 30px 22px; }
+  .hero h1 { font-size: 27px; }
+  .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .json-output { font-size: 11px; overflow-wrap: anywhere; }
+  .kv-list { grid-template-columns: minmax(90px, auto) minmax(0, 1fr); overflow-wrap: anywhere; }
+}
+
+@media (max-width: 420px) {
+  .container { padding: 18px 12px; }
+  .card, .stat-card { padding: 15px; }
+  .hero { padding: 24px 18px; border-radius: 14px; }
+  .hero h1 { font-size: 24px; }
+  .page-header h1 { font-size: 21px; }
+  .btn { padding: 10px 14px; font-size: 13px; }
+  .risk-gauge { transform: scale(.9); transform-origin: center top; margin-bottom: -18px; }
+}

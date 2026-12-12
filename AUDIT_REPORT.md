@@ -273,3 +273,32 @@ GitHub Actions run [#71](https://github.com/theonlytemesgen/Real-Time-AI-Telecom
 - A real signed-in insert/read/update cycle has not been performed; the database remains empty.
 - No browser visual QA, live mobile/desktop QA, Vercel deployment, merge to `main`, live telecom connection, message interception or blocking was performed.
 - Reports and all other user data are private to each account under the current owner-scoped RLS policies; this does not create a shared community moderation feed.
+
+
+---
+
+## Phase 5 hardening update — 12 December 2026
+
+### Completed checks and corrections
+
+- Confirmed the Phase 4 CI merge commit is on `main`; GitHub Actions run #76 completed successfully.
+- Re-inspected the five Supabase tables, column definitions, foreign keys, RLS policies, grants and unique indexes. All five tables retain RLS and owner-scoped policies. No user rows were present during the review.
+- Supabase security advisor returned no warning-level findings. Performance advisor returned six informational unused-index notices on the empty prototype database; these indexes were retained because their intended query paths are present in the app.
+- Corrected the fraud-event unique index from partial to non-partial so PostgreSQL can infer the browser client's `ON CONFLICT (user_id, external_id)` target. Verified the resulting index definition in the live database.
+- Added a matching repository migration for reproducible setup.
+- Hardened cloud event metadata with an explicit allow-list. Exact evidence sentences, matched terms and free-form trigger details are excluded from cloud storage.
+- Added a guard that discards late cloud reads if the signed-in account changes while a request is in flight.
+- Changed email confirmation redirects to the site root and documented the exact URL allow-list requirement.
+- Improved the account controls' narrow-screen layout and added general mobile layout refinements.
+- Added regression tests for event-index inference, metadata privacy, account-switch races and email redirect behavior.
+
+### Assets and browser performance
+
+The repository contains three PNG images of approximately 1.5–1.6 MB each. The source binary assets were not recompressed in this pass; visible images are configured for asynchronous decoding and below-the-fold images use lazy loading. A proper WebP/AVIF conversion remains a separate asset-processing task rather than claiming compression that was not performed.
+
+### Remaining verification
+
+- Automated source tests and the synthetic development-set evaluator are run in GitHub Actions for this branch.
+- Live browser sign-up/sign-in and authenticated read/write round-trip remain unverified because they require a real account and the deployed site's final Auth URL configuration.
+- Manual visual checks across physical mobile and desktop browsers have not been performed.
+- FraudX remains a rule-based demonstration prototype, not a production telecom interception or blocking system.
