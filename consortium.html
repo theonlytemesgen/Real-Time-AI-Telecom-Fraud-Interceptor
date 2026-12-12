@@ -11,7 +11,7 @@
 <div class="container">
   <div class="page-header">
     <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4"/></svg> Consortium Network Intelligence</h1>
-    <div class="subtitle">Anonymized fraud signal sharing across consortium partners — sub-100ms lookups against shared high-risk entity lists</div>
+    <div class="subtitle">Local demonstration watchlist only. No partner network, shared database, or measured latency is connected.</div>
   </div>
 
   <!-- INFO BANNER -->
@@ -26,6 +26,8 @@
       </div>
     </div>
   </div>
+
+  <div class="card" style="margin-bottom:24px"><img src="media_50615375ee279936c04646f06eddb873-0.png" alt="Illustrative African telecom fraud intelligence network map" style="display:block;width:100%;max-height:280px;object-fit:contain;border-radius:10px"></div>
 
   <!-- STATS -->
   <div class="grid grid-4" style="margin-bottom:24px">
@@ -55,7 +57,7 @@
     <!-- LEFT: LOOKUP + SYNC -->
     <div>
       <div class="card" style="margin-bottom:20px">
-        <div class="card-title">Entity Lookup (Sub-100ms)</div>
+        <div class="card-title">Local Demo Entity Lookup</div>
         <div class="form-group">
           <label class="form-label">Phone Number / Entity ID</label>
           <input type="text" class="form-input" id="lookupInput" placeholder="e.g. +14455551234, 0119876543" onkeypress="if(event.key==='Enter')performLookup()">
@@ -93,7 +95,7 @@
         </div>
         <button class="btn btn-primary btn-block" onclick="syncEntity()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 6 2 6-6-2-6 2 2-6-2-6 6 2 6-2z"/></svg>
-          Anonymize &amp; Sync
+          Add to Local Demo List
         </button>
       </div>
     </div>
@@ -117,11 +119,11 @@
         <div style="display:flex;flex-direction:column;gap:14px">
           <div style="display:flex;align-items:center;gap:12px">
             <span style="width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block"></span>
-            <div><strong style="font-size:14px">Consortium-ET</strong> <span style="font-size:12px;color:var(--text-dim);margin-left:6px">Ethiopia</span><div style="font-size:12px;color:var(--text-mute)">Latency: 12ms · Synced</div></div>
+            <div><strong style="font-size:14px">Consortium-ET</strong> <span style="font-size:12px;color:var(--text-dim);margin-left:6px">Ethiopia</span><div style="font-size:12px;color:var(--text-mute)">Demo placeholder · no live connection</div></div>
           </div>
           <div style="display:flex;align-items:center;gap:12px">
             <span style="width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block"></span>
-            <div><strong style="font-size:14px">Consortium-KE</strong> <span style="font-size:12px;color:var(--text-dim);margin-left:6px">Kenya</span><div style="font-size:12px;color:var(--text-mute)">Latency: 34ms · Synced</div></div>
+            <div><strong style="font-size:14px">Consortium-KE</strong> <span style="font-size:12px;color:var(--text-dim);margin-left:6px">Kenya</span><div style="font-size:12px;color:var(--text-mute)">Demo placeholder · no live connection</div></div>
           </div>
           <div style="display:flex;align-items:center;gap:12px">
             <span style="width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block"></span>
@@ -243,7 +245,7 @@
     // Toast
     const toast = document.createElement('div');
     toast.style.cssText = 'position:fixed;top:80px;right:24px;background:var(--bg-card);border:1px solid var(--blue);border-radius:10px;padding:14px 22px;z-index:300;box-shadow:var(--shadow);animation:slideIn .3s ease';
-    toast.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M21 2l-2 6 2 6-6-2-6 2 2-6-2-6 6 2 6-2z"/></svg><span style="color:var(--blue);font-weight:600">Entity anonymized & synced to consortium.</span></div>`;
+    toast.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M21 2l-2 6 2 6-6-2-6 2 2-6-2-6 6 2 6-2z"/></svg><span style="color:var(--blue);font-weight:600">Added to the local demonstration list only.</span></div>`;
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 3000);
   }
