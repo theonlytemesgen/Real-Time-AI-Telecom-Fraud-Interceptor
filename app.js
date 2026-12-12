@@ -344,7 +344,8 @@
       },
       risk_score: result.risk_score,
       recommended_action: result.recommended_action,
-      verdict: result.verdict,
+      verdict: result.verdict === 'BLOCKED' ? 'BLOCK_RECOMMENDED' : result.verdict,
+      execution_status: 'NOT_EXECUTED',
       threat_category: result.threatCategory,
       trigger_reasons: result.trigger_reasons,
       mitigation: result.recommended_action === 'BLOCK' ? 'Refer for authorized human review. Do not block or restrict a real subscriber based only on this prototype score.'
