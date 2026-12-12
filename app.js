@@ -16,6 +16,23 @@
     consortiumList: 'fti_consortium'
   };
 
+  // Centralized provisional weights. These are not calibrated probabilities.
+  const SCORING_CONFIG = Object.freeze({
+    version: '2.0.0',
+    maxScore: 100,
+    thresholds: Object.freeze({ warning: 35, blockRecommended: 70 }),
+    contributions: Object.freeze({
+      contextualKeywordsMax: 30, contextualKeywordsMultiplier: 0.22,
+      verifiedVoip: 12, velocityHigh: 12, velocityModerate: 6,
+      urgencyPerMarker: 4, urgencyMax: 10, phishingContext: 20,
+      impersonationContext: 25, credentialRequest: 35,
+      credentialRequestWithUrgency: 5, urgentMoneyRequest: 25,
+      shortCallCredentialRequest: 8, localWatchlistMatch: 25,
+      localDemoListMatch: 15
+    }),
+    velocity: Object.freeze({ moderateAbove: 20, highAbove: 50 })
+  });
+
   // ── MULTILINGUAL NLP DICTIONARIES ─────────────────────────────────────
   const NLP_KEYWORDS = {
     // Amharic fraud terms
@@ -191,12 +208,14 @@
     const sentences = sourceText.split(/[.!?\n;]+/).map(normalizeText).filter(Boolean);
     const secrets = ['pin', 'otp', 'password', 'verification code', 'security code', 'code', 'ፒን', 'ፒን ኮድ', 'ኦቲፒ', 'ፓስወርድ', 'pinsirma', 'jecha darbee'];
     const verbs = ['send', 'share', 'give', 'provide', 'enter', 'type', 'reply with', 'tell me', 'disclose', 'need', 'require', 'request'];
-    const negation = /\b(?:do not|don't|never|must not|should not|shouldn't)\b/;
-    const englishRequest = sentences.some(sentence => {
+    // Negation attaches to the request verb, not any unrelated phrase in the sentence.
+    const negatedRequest = /\b(?:do not|don't|never|must not|should not|shouldn't)\s+(?:ever\s+)?(?:send|share|give|provide|enter|type|reply|tell|disclose|need|require|request)\b/i;
+    const englishRequestSentences = sentences.filter(sentence => {
       const hasSecret = secrets.some(term => containsTerm(sentence, term));
       const asks = verbs.some(verb => containsTerm(sentence, verb));
-      return hasSecret && asks && !negation.test(sentence);
+      return hasSecret && asks && !negatedRequest.test(sentence);
     });
+    const englishRequest = englishRequestSentences.length > 0;
 
     // These phrase patterns are intentionally conservative and need native-speaker review.
     const amharicRequest = /ፒን(?:\s*ኮድ)?(?:ዎን|ካ|ኮድዎን)?\s*(?:አሁን\s*)?(?:ይላኩ|ላኩ|ይስደዱ|ስደዱ)|(?:ኦቲፒ|ፓስወርድ)\s*(?:ኮድዎን\s*)?(?:ይላኩ|ላኩ)/.test(sourceText);
@@ -229,11 +248,22 @@
       contextLabel = 'pressure_tactic';
       contextConfidence = 0.58;
     }
+    const evidenceSentences = [];
+    if (englishRequestSentences.length) evidenceSentences.push(...englishRequestSentences);
+    if (amharicRequest) evidenceSentences.push(...sourceText.split(/[.!?\n;]+/).map(s => s.trim()).filter(s => /ፒን|ኦቲፒ|ፓስወርድ/.test(s)));
+    if (oromoRequest) evidenceSentences.push(...sourceText.split(/[.!?\n;]+/).map(s => s.trim()).filter(s => /pinsirma/i.test(s)));
+    if (tigrinyaRequest) evidenceSentences.push(...sourceText.split(/[.!?\n;]+/).map(s => s.trim()).filter(s => /ፒን/.test(s)));
+    const uniqueEvidence = [...new Set(evidenceSentences)].filter(Boolean);
+    const reviewNotes = [];
+    if (['amharic', 'oromo', 'tigrinya'].includes(langInfo.lang)) reviewNotes.push('Multilingual phrase rules are provisional and require native-speaker validation.');
+    if (langInfo.lang === 'unknown' || langInfo.lang === 'english') reviewNotes.push('Language detection is heuristic; mixed-language or transliterated text may be misclassified.');
+    if (!uniqueEvidence.length && contextLabel === 'benign') reviewNotes.push('No supported suspicious intent pattern was found; this does not prove the message is safe.');
     const heuristicConfidence = Math.min(0.9, 0.35 + triggers.length * 0.06 + (credentialRequest ? 0.18 : 0));
     return {
       language: langInfo.lang, languageConfidence: langInfo.confidence, script: langInfo.script,
       contextLabel, contextConfidence, heuristicConfidence, triggers, triggerCount: triggers.length,
-      credentialRequest, moneyRequest, urgencyMatches
+      credentialRequest, credentialRequestEvidence: uniqueEvidence, evidenceSentences: uniqueEvidence,
+      reviewNotes, moneyRequest, urgencyMatches
     };
   }
 
@@ -246,11 +276,12 @@
     const nlp = classifyNLP(text);
     let score = 0;
     const triggerReasons = [];
+    const weights = SCORING_CONFIG.contributions;
 
     // Keywords contribute only when context supports a suspicious interpretation.
     const topKeywords = nlp.triggers.slice(0, 6);
     const keywordSum = topKeywords.reduce((sum, term) => sum + term.weight, 0);
-    const keywordContribution = nlp.contextLabel === 'benign' ? 0 : Math.min(30, keywordSum * 0.22);
+    const keywordContribution = nlp.contextLabel === 'benign' ? 0 : Math.min(weights.contextualKeywordsMax, keywordSum * weights.contextualKeywordsMultiplier);
     score += keywordContribution;
     if (keywordContribution > 0) {
       triggerReasons.push({
@@ -265,72 +296,72 @@
     // Only operator-supplied line metadata may add a line-type risk signal.
     const lineType = input.senderLineType || detectLineType(sender);
     if (input.lineTypeVerified === true && lineType === 'VoIP') {
-      score += 12;
-      triggerReasons.push({ signal: 'VERIFIED_VOIP_ORIGIN', weight: 12, detail: 'Operator-supplied metadata identifies a VoIP origin.' });
+      score += weights.verifiedVoip;
+      triggerReasons.push({ signal: 'VERIFIED_VOIP_ORIGIN', weight: weights.verifiedVoip, detail: 'Operator-supplied metadata identifies a VoIP origin.' });
     }
 
     // Message velocity is used only when real or explicitly simulated metadata is supplied.
     const velocity = Number.isFinite(input.velocityPerHour) ? Math.max(0, input.velocityPerHour) : null;
     if (velocity !== null) {
-      if (velocity > 50) {
-        score += 12;
-        triggerReasons.push({ signal: 'VELOCITY_SPIKE', weight: 12, detail: `${velocity} events per hour in supplied metadata.` });
+      if (velocity > SCORING_CONFIG.velocity.highAbove) {
+        score += weights.velocityHigh;
+        triggerReasons.push({ signal: 'VELOCITY_SPIKE', weight: weights.velocityHigh, detail: `${velocity} events per hour in supplied metadata.` });
       } else if (velocity > 20) {
-        score += 6;
-        triggerReasons.push({ signal: 'ELEVATED_VELOCITY', weight: 6, detail: `${velocity} events per hour in supplied metadata.` });
+        score += weights.velocityModerate;
+        triggerReasons.push({ signal: 'ELEVATED_VELOCITY', weight: weights.velocityModerate, detail: `${velocity} events per hour in supplied metadata.` });
       }
     }
 
     const urgentMatches = nlp.contextLabel === 'benign' ? [] : nlp.urgencyMatches;
-    const urgentContribution = Math.min(10, urgentMatches.length * 4);
+    const urgentContribution = Math.min(weights.urgencyMax, urgentMatches.length * weights.urgencyPerMarker);
     score += urgentContribution;
     if (urgentMatches.length) {
       triggerReasons.push({ signal: 'URGENT_TONE', weight: urgentContribution, detail: `${urgentMatches.length} urgency indicator(s): ${urgentMatches.join(', ')}` });
     }
 
     if (nlp.contextLabel === 'phishing') {
-      score += 20;
-      triggerReasons.push({ signal: 'REWARD_OR_PHISHING_CONTEXT', weight: 20, detail: 'Reward or lure language appears in a suspicious message context; verify the sender and destination independently.' });
+      score += weights.phishingContext;
+      triggerReasons.push({ signal: 'REWARD_OR_PHISHING_CONTEXT', weight: weights.phishingContext, detail: 'Reward or lure language appears in a suspicious message context; verify the sender and destination independently.' });
     }
     if (nlp.contextLabel === 'impersonation') {
-      score += 25;
-      triggerReasons.push({ signal: 'ACCOUNT_IMPERSONATION_CONTEXT', weight: 25, detail: 'Account or banking language is paired with a verification, lockout or link prompt. Verify through an official channel.' });
+      score += weights.impersonationContext;
+      triggerReasons.push({ signal: 'ACCOUNT_IMPERSONATION_CONTEXT', weight: weights.impersonationContext, detail: 'Account or banking language is paired with a verification, lockout or link prompt. Verify through an official channel.' });
     }
 
     if (nlp.credentialRequest) {
-      score += 35;
-      triggerReasons.push({ signal: 'CREDENTIAL_REQUEST', weight: 35, detail: 'The message appears to ask the recipient to disclose or enter a sensitive credential.' });
-      if (urgentMatches.length > 0) score += 5;
+      score += weights.credentialRequest;
+      triggerReasons.push({ signal: 'CREDENTIAL_REQUEST', weight: weights.credentialRequest, detail: 'The message appears to ask the recipient to disclose or enter a sensitive credential.' });
+      if (urgentMatches.length > 0) score += weights.credentialRequestWithUrgency;
     }
     if (nlp.moneyRequest && urgentMatches.length > 0) {
-      score += 25;
-      triggerReasons.push({ signal: 'URGENT_MONEY_REQUEST', weight: 25, detail: 'The message urgently asks the recipient to send or transfer money. Verify the request through a separate trusted channel.' });
+      score += weights.urgentMoneyRequest;
+      triggerReasons.push({ signal: 'URGENT_MONEY_REQUEST', weight: weights.urgentMoneyRequest, detail: 'The message urgently asks the recipient to send or transfer money. Verify the request through a separate trusted channel.' });
     }
 
     if (type === 'call' && duration !== null && duration >= 0 && duration < 5 && nlp.credentialRequest) {
-      score += 8;
-      triggerReasons.push({ signal: 'SHORT_CALL_WITH_CREDENTIAL_REQUEST', weight: 8, detail: `Short call (${duration}s) combined with a credential request.` });
+      score += weights.shortCallCredentialRequest;
+      triggerReasons.push({ signal: 'SHORT_CALL_WITH_CREDENTIAL_REQUEST', weight: weights.shortCallCredentialRequest, detail: `Short call (${duration}s) combined with a credential request.` });
     }
 
     const normalizedSender = normalizePhoneNumber(sender);
     const blacklist = Store.get(KEYS.blacklist);
     const blacklistMatch = blacklist.find(entry => normalizePhoneNumber(entry.number) === normalizedSender);
     if (blacklistMatch) {
-      score += 25;
-      triggerReasons.push({ signal: 'LOCAL_DEMO_WATCHLIST_MATCH', weight: 25, detail: 'Sender matches an entry in this browser’s local demonstration watchlist.' });
+      score += weights.localWatchlistMatch;
+      triggerReasons.push({ signal: 'LOCAL_DEMO_WATCHLIST_MATCH', weight: weights.localWatchlistMatch, detail: 'Sender matches an entry in this browser’s local demonstration watchlist.' });
     }
 
     const consortium = Store.get(KEYS.consortiumList);
     const consortiumMatch = consortium.find(entry => normalizePhoneNumber(entry.number) === normalizedSender);
     if (consortiumMatch) {
-      score += 15;
-      triggerReasons.push({ signal: 'LOCAL_DEMO_LIST_MATCH', weight: 15, detail: 'Sender matches an entry in this browser’s local demonstration list.' });
+      score += weights.localDemoListMatch;
+      triggerReasons.push({ signal: 'LOCAL_DEMO_LIST_MATCH', weight: weights.localDemoListMatch, detail: 'Sender matches an entry in this browser’s local demonstration list.' });
     }
 
-    const riskScore = Math.min(100, Math.round(score));
+    const riskScore = Math.min(SCORING_CONFIG.maxScore, Math.round(score));
     let recommendedAction, verdict, verdictClass;
-    if (riskScore >= 70) { recommendedAction = 'BLOCK'; verdict = 'BLOCKED'; verdictClass = 'blocked'; }
-    else if (riskScore >= 35) { recommendedAction = 'WARN'; verdict = 'WARNING'; verdictClass = 'warning'; }
+    if (riskScore >= SCORING_CONFIG.thresholds.blockRecommended) { recommendedAction = 'BLOCK'; verdict = 'BLOCK_RECOMMENDED'; verdictClass = 'blocked'; }
+    else if (riskScore >= SCORING_CONFIG.thresholds.warning) { recommendedAction = 'WARN'; verdict = 'WARNING'; verdictClass = 'warning'; }
     else { recommendedAction = 'ALLOW'; verdict = 'SAFE'; verdictClass = 'safe'; }
 
     let threatCategory = 'Safe';
@@ -351,6 +382,16 @@
       velocity,
       nlp,
       trigger_reasons: triggerReasons,
+      score_breakdown: {
+        rawTotal: Math.round(score), cappedScore: riskScore, configVersion: SCORING_CONFIG.version,
+        components: triggerReasons.map(reason => ({ signal: reason.signal, points: reason.weight }))
+      },
+      explanation: {
+        matchedTerms: nlp.triggers.map(term => term.term),
+        evidenceSentences: nlp.evidenceSentences,
+        limitations: nlp.reviewNotes,
+        scoreMeaning: 'Heuristic score out of 100; not a probability or measured accuracy.'
+      },
       timestamp: new Date().toISOString()
     };
   }
@@ -383,7 +424,9 @@
         context_confidence: result.nlp.contextConfidence,
         heuristic_confidence: result.nlp.heuristicConfidence,
         trigger_count: result.nlp.triggerCount,
-        detected_terms: result.nlp.triggers.map(t => ({ term: t.term, weight: t.weight, category: t.category, language: t.language }))
+        detected_terms: result.nlp.triggers.map(t => ({ term: t.term, weight: t.weight, category: t.category, language: t.language })),
+        evidence_sentences: result.nlp.evidenceSentences,
+        review_notes: result.nlp.reviewNotes
       },
       risk_score: result.risk_score,
       recommended_action: result.recommended_action,
@@ -889,7 +932,7 @@
   // ── EXPORT ────────────────────────────────────────────────────────────
   global.FTI = {
     init, Store, KEYS, genId,
-    classifyNLP, scoreRisk, buildJSONResponse, escapeHTML,
+    classifyNLP, scoreRisk, buildJSONResponse, escapeHTML, SCORING_CONFIG,
     normalizeText, containsTerm, normalizePhoneNumber, isValidPhoneNumber,
     generateCDR, detectAnomalies,
     generateCase, detectLanguage,
