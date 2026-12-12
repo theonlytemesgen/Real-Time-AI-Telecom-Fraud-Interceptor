@@ -1,0 +1,789 @@
+/* ======================================================================
+   Real-Time AI Telecom Fraud Interceptor — Core Engine
+   Ethio telecom / telebirr Protection Platform
+   ====================================================================== */
+
+(function (global) {
+  'use strict';
+
+  // ── STORAGE KEYS ─────────────────────────────────────────────────────
+  const KEYS = {
+    traffic: 'fti_traffic',
+    blacklist: 'fti_blacklist',
+    userReports: 'fti_reports',
+    investigations: 'fti_cases',
+    rules: 'fti_rules',
+    consortiumList: 'fti_consortium'
+  };
+
+  // ── MULTILINGUAL NLP DICTIONARIES ─────────────────────────────────────
+  const NLP_KEYWORDS = {
+    // Amharic fraud terms
+    amharic: {
+      'ቴሌብር': { weight: 85, cat: 'credential', lang: 'am' },
+      'ቅናት': { weight: 40, cat: 'reward', lang: 'am' },
+      'ድልዎ': { weight: 70, cat: 'reward', lang: 'am' },
+      'አስቸኳይ': { weight: 55, cat: 'urgent', lang: 'am' },
+      'ፒን ኮድ': { weight: 95, cat: 'credential', lang: 'am' },
+      'ኦቲፒ': { weight: 90, cat: 'credential', lang: 'am' },
+      'ፓስወርድ': { weight: 85, cat: 'credential', lang: 'am' },
+      'ገንቢ': { weight: 70, cat: 'reward', lang: 'am' },
+      'ክፍያ': { weight: 30, cat: 'payment', lang: 'am' },
+      'አካውንት': { weight: 45, cat: 'credential', lang: 'am' },
+      'ባንክ': { weight: 50, cat: 'credential', lang: 'am' },
+      'ማረጋገጥ': { weight: 60, cat: 'verification', lang: 'am' },
+      'ማጭበርበር': { weight: 80, cat: 'threat', lang: 'am' },
+      'አስቸኳይ ገንዘብ': { weight: 78, cat: 'urgent', lang: 'am' },
+      'ደንበኛ አገልግሎት': { weight: 35, cat: 'impersonation', lang: 'am' },
+      'ሲም ካርድ': { weight: 65, cat: 'credential', lang: 'am' }
+    },
+    // Afaan Oromo fraud terms
+    oromo: {
+      'telebirr': { weight: 85, cat: 'credential', lang: 'or' },
+      'pinsirma': { weight: 95, cat: 'credential', lang: 'or' },
+      'lakkoftuu': { weight: 50, cat: 'credential', lang: 'or' },
+      'talaaltii': { weight: 70, cat: 'reward', lang: 'or' },
+      'safuu': { weight: 30, cat: 'threat', lang: 'or' },
+      'dhibbantaa': { weight: 55, cat: 'urgent', lang: 'or' },
+      'maallaqasaa': { weight: 78, cat: 'urgent', lang: 'or' },
+      'walii galtee': { weight: 45, cat: 'verification', lang: 'or' },
+      'jecha darbee': { weight: 85, cat: 'credential', lang: 'or' },
+      'kaffaltiidha': { weight: 30, cat: 'payment', lang: 'or' }
+    },
+    // Tigrinya fraud terms
+    tigrinya: {
+      'ተሌብር': { weight: 85, cat: 'credential', lang: 'ti' },
+      'ፒን': { weight: 95, cat: 'credential', lang: 'ti' },
+      'ኦቲፒ': { weight: 90, cat: 'credential', lang: 'ti' },
+      'ስራሕ': { weight: 35, cat: 'payment', lang: 'ti' },
+      'ዓወንታ': { weight: 70, cat: 'reward', lang: 'ti' },
+      'ብኸበር': { weight: 55, cat: 'urgent', lang: 'ti' },
+      'ገንዘብ': { weight: 50, cat: 'payment', lang: 'ti' },
+      'ምርጓጋ': { weight: 80, cat: 'threat', lang: 'ti' },
+      'ኣካውንት': { weight: 45, cat: 'credential', lang: 'ti' },
+      'ካርዲ ሲም': { weight: 65, cat: 'credential', lang: 'ti' }
+    },
+    // English fraud terms
+    english: {
+      'telebirr': { weight: 85, cat: 'credential', lang: 'en' },
+      'pin': { weight: 95, cat: 'credential', lang: 'en' },
+      'otp': { weight: 92, cat: 'credential', lang: 'en' },
+      'password': { weight: 85, cat: 'credential', lang: 'en' },
+      'reward': { weight: 60, cat: 'reward', lang: 'en' },
+      'urgent': { weight: 55, cat: 'urgent', lang: 'en' },
+      'verification': { weight: 50, cat: 'verification', lang: 'en' },
+      'account': { weight: 45, cat: 'credential', lang: 'en' },
+      'bank': { weight: 50, cat: 'credential', lang: 'en' },
+      'sim card': { weight: 65, cat: 'credential', lang: 'en' },
+      'cash request': { weight: 70, cat: 'urgent', lang: 'en' },
+      'congratulations': { weight: 50, cat: 'reward', lang: 'en' },
+      'winner': { weight: 65, cat: 'reward', lang: 'en' },
+      'verify your': { weight: 60, cat: 'verification', lang: 'en' },
+      'click here': { weight: 55, cat: 'phishing', lang: 'en' },
+      'free data': { weight: 50, cat: 'reward', lang: 'en' },
+      'expire': { weight: 40, cat: 'urgent', lang: 'en' },
+      'suspended': { weight: 50, cat: 'urgent', lang: 'en' },
+      'fraud': { weight: 75, cat: 'threat', lang: 'en' },
+      'scam': { weight: 75, cat: 'threat', lang: 'en' },
+      'social security': { weight: 80, cat: 'credential', lang: 'en' },
+      'credit card': { weight: 70, cat: 'credential', lang: 'en' },
+      'send money': { weight: 72, cat: 'urgent', lang: 'en' },
+      'confirm identity': { weight: 68, cat: 'verification', lang: 'en' },
+      'immediately': { weight: 48, cat: 'urgent', lang: 'en' }
+    }
+  };
+
+  // Urgent tone indicators across languages
+  const URGENCY_MARKERS = ['urgent', 'immediately', 'now', 'expire', 'suspended', 'አስቸኳይ', 'dhibbantaa', 'ብኸበር', 'expire', 'warning', 'deadline', 'limited time', 'act now'];
+
+  // Credential request patterns
+  const CREDENTIAL_PATTERNS = ['pin', 'otp', 'password', 'code', 'ፒን', 'ኦቲፒ', 'pinsirma', 'ፓስወርድ', 'verification code', 'security code', 'ስሪት ቁጥር', 'jecha darbee'];
+
+  // VoIP / suspicious number patterns
+  const VOIP_PATTERNS = [
+    /^011\d{7}$/, // Landline-style
+    /^\+?1\d{10}$/, // International format
+    /^0{5,}/, // Suspiciously repeated
+    /^(\d)\1{6,}$/, // Repeated single digit
+    /^\+\d{12,}$/ // Very long international
+  ];
+
+  // ── DATA STORES ──────────────────────────────────────────────────────
+  const Store = {
+    get(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } },
+    set(key, val) { localStorage.setItem(key, JSON.stringify(val)); },
+    push(key, item) { const d = this.get(key); d.unshift(item); this.set(key, d.slice(0, 500)); return d; },
+    remove(key, id) { const d = this.get(key).filter(x => x.id !== id); this.set(key, d); return d; }
+  };
+
+  // ── ID GENERATOR ─────────────────────────────────────────────────────
+  function genId() { return 'TX-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(); }
+
+  // ── LANGUAGE DETECTION ───────────────────────────────────────────────
+  function detectLanguage(text) {
+    if (!text) return { lang: 'unknown', confidence: 0, script: 'none' };
+    const amRange = /[\u1200-\u137F]/;
+    const tiRange = /[\u1200-\u137F]/; // Tigrinya uses same Ge'ez block
+    const oromoLatin = /\b(bula|beekti|gama|kana|kanatti|sirra|sirraa|ta\'i|ergaa|ergan|haala|waluma|jechoota)\b/i;
+
+    if (amRange.test(text)) {
+      // Distinguish Amharic vs Tigrinya by unique chars
+      const tiOnly = /[\u1250-\u126F\u1340-\u1357]/;
+      if (tiOnly.test(text)) return { lang: 'tigrinya', confidence: 0.88, script: 'geez-ti' };
+      return { lang: 'amharic', confidence: 0.92, script: 'geez-am' };
+    }
+    if (oromoLatin.test(text)) return { lang: 'oromo', confidence: 0.75, script: 'latin-or' };
+    if (/^[a-zA-Z0-9\s\.,!?'"]+$/.test(text)) return { lang: 'english', confidence: 0.95, script: 'latin-en' };
+    return { lang: 'unknown', confidence: 0.3, script: 'mixed' };
+  }
+
+  // ── NLP CLASSIFICATION PIPELINE ──────────────────────────────────────
+  function classifyNLP(text) {
+    const langInfo = detectLanguage(text);
+    const lowerText = text.toLowerCase();
+    const triggers = [];
+    let keywordScore = 0;
+
+    // Scan all language dictionaries
+    Object.entries(NLP_KEYWORDS).forEach(([lang, dict]) => {
+      Object.entries(dict).forEach(([term, info]) => {
+        const lt = term.toLowerCase();
+        if (lowerText.includes(lt) || text.includes(term)) {
+          const exists = triggers.find(t => t.term === term);
+          if (!exists) {
+            triggers.push({
+              term, weight: info.weight, category: info.cat,
+              language: info.lang,
+              source: lang
+            });
+            keywordScore = Math.max(keywordScore, info.weight);
+          }
+        }
+      });
+    });
+
+    // Context classification: phishing, impersonation, voice_spoofing, credential_theft
+    let contextLabel = 'benign';
+    let contextConfidence = 0.3;
+    if (triggers.some(t => t.category === 'credential')) {
+      contextLabel = 'credential_theft';
+      contextConfidence = 0.85;
+    } else if (triggers.some(t => t.category === 'reward')) {
+      contextLabel = 'phishing';
+      contextConfidence = 0.78;
+    } else if (triggers.some(t => t.category === 'verification')) {
+      contextLabel = 'impersonation';
+      contextConfidence = 0.72;
+    } else if (triggers.some(t => t.category === 'urgent')) {
+      contextLabel = 'pressure_tactic';
+      contextConfidence = 0.65;
+    }
+
+    // Aggregate confidence — simulated XLM-RoBERTa confidence
+    const matchCount = triggers.length;
+    const modelConfidence = Math.min(0.98, 0.5 + matchCount * 0.12 + keywordScore / 300);
+
+    return {
+      language: langInfo.lang,
+      languageConfidence: langInfo.confidence,
+      script: langInfo.script,
+      contextLabel,
+      contextConfidence,
+      modelConfidence,
+      triggers,
+      triggerCount: matchCount
+    };
+  }
+
+  // ── DYNAMIC RISK SCORING ENGINE ──────────────────────────────────────
+  function scoreRisk(data) {
+    const { sender, type, text, duration, senderLineType } = data;
+
+    // Signal 1: NLP keyword analysis
+    const nlp = classifyNLP(text || '');
+    let score = 0;
+    const triggerReasons = [];
+
+    // NLP keyword score
+    const topKeywords = nlp.triggers.slice(0, 6);
+    let keywordSum = topKeywords.reduce((s, t) => s + t.weight, 0);
+    let keywordContribution = Math.min(35, keywordSum * 0.4);
+    score += keywordContribution;
+
+    if (nlp.triggerCount > 0) {
+      triggerReasons.push({
+        signal: 'NLP_KEYWORD_MATCH',
+        weight: keywordContribution,
+        detail: `${nlp.triggerCount} fraud term(s) detected in ${nlp.language}`,
+        terms: topKeywords.map(t => `${t.term} (${t.weight}%)`)
+      });
+    }
+
+    // Signal 2: Sender line type analysis (VoIP vs mobile)
+    let lineType = senderLineType || detectLineType(sender);
+    let lineContribution = 0;
+    if (lineType === 'VoIP') { lineContribution = 18; triggerReasons.push({ signal: 'VOIP_ORIGIN', weight: 18, detail: 'Sender number classified as VoIP gateway (high-risk origin)' }); }
+    else if (lineType === 'international') { lineContribution = 15; triggerReasons.push({ signal: 'INTL_ORIGIN', weight: 15, detail: 'International originating number flagged' }); }
+    else if (lineType === 'suspicious_pattern') { lineContribution = 22; triggerReasons.push({ signal: 'PATTERN_ANOMALY', weight: 22, detail: 'Sender number matches suspicious dialing pattern' }); }
+    score += lineContribution;
+
+    // Signal 3: Message velocity (simulated based on sender hash)
+    let velocity = simulateVelocity(sender);
+    let velocityContribution = 0;
+    if (velocity > 50) { velocityContribution = 15; triggerReasons.push({ signal: 'VELOCITY_SPIKE', weight: 15, detail: `Sender shows ${velocity} messages in last hour (velocity threshold: 50)` }); }
+    else if (velocity > 20) { velocityContribution = 8; triggerReasons.push({ signal: 'ELEVATED_VELOCITY', weight: 8, detail: `Sender shows ${velocity} messages in last hour` }); }
+    score += velocityContribution;
+
+    // Signal 4: Urgent tone indicators
+    const lowerText = (text || '').toLowerCase();
+    let urgentMatches = URGENCY_MARKERS.filter(m => lowerText.includes(m));
+    let urgentContribution = Math.min(12, urgentMatches.length * 5);
+    score += urgentContribution;
+    if (urgentMatches.length > 0) {
+      triggerReasons.push({
+        signal: 'URGENT_TONE',
+        weight: urgentContribution,
+        detail: `${urgentMatches.length} urgency indicator(s): ${urgentMatches.join(', ')}`
+      });
+    }
+
+    // Signal 5: Credential request detection
+    let credMatches = CREDENTIAL_PATTERNS.filter(p => lowerText.includes(p));
+    let credContribution = Math.min(18, credMatches.length * 8);
+    score += credContribution;
+    if (credMatches.length > 0) {
+      triggerReasons.push({
+        signal: 'CREDENTIAL_REQUEST',
+        weight: credContribution,
+        detail: `Sensitive credential request detected: ${credMatches.join(', ')}`
+      });
+    }
+
+    // Signal 6: Call duration anomaly (very short calls with fraud keywords)
+    if (type === 'call' && duration !== undefined) {
+      if (duration < 5 && keywordContribution > 15) {
+        score += 8;
+        triggerReasons.push({ signal: 'SHORT_CALL_FRAUD', weight: 8, detail: `Very short call (${duration}s) combined with fraud keywords` });
+      }
+    }
+
+    // Signal 7: Consortium blacklist check
+    const bl = Store.get(KEYS.blacklist);
+    const blMatch = bl.find(b => b.number === sender);
+    if (blMatch) {
+      score += 25;
+      triggerReasons.push({ signal: 'BLACKLIST_MATCH', weight: 25, detail: `Sender found in blacklist: "${blMatch.reason}" (reported ${blMatch.date})` });
+    }
+
+    // Signal 8: Consortium entity list check
+    const consortium = Store.get(KEYS.consortiumList);
+    const cMatch = consortium.find(c => c.number === sender);
+    if (cMatch) {
+      score += 20;
+      triggerReasons.push({ signal: 'CONSORTIUM_FLAG', weight: 20, detail: `Entity flagged by consortium network: ${cMatch.entityType} (${cMatch.region})` });
+    }
+
+    // Clamp score
+    let riskScore = Math.min(100, Math.round(score));
+
+    // Determine verdict and action
+    let recommendedAction, verdict, verdictClass;
+    if (riskScore >= 70) { recommendedAction = 'BLOCK'; verdict = 'BLOCKED'; verdictClass = 'blocked'; }
+    else if (riskScore >= 35) { recommendedAction = 'WARN'; verdict = 'WARNING'; verdictClass = 'warning'; }
+    else { recommendedAction = 'ALLOW'; verdict = 'SAFE'; verdictClass = 'safe'; }
+
+    // Threat category mapping
+    let threatCategory = 'Safe';
+    if (recommendedAction !== 'ALLOW') {
+      if (type === 'sms' && (nlp.contextLabel === 'phishing' || nlp.contextLabel === 'credential_theft')) threatCategory = 'SMS Phishing';
+      else if (nlp.contextLabel === 'impersonation') threatCategory = 'Impersonation';
+      else if (type === 'call') threatCategory = 'Voice Spoofing';
+      else threatCategory = 'SMS Phishing';
+    }
+
+    return {
+      risk_score: riskScore,
+      recommended_action: recommendedAction,
+      verdict,
+      verdictClass,
+      threatCategory,
+      lineType,
+      velocity,
+      nlp,
+      trigger_reasons: triggerReasons,
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  // ── LINE TYPE DETECTION ──────────────────────────────────────────────
+  function detectLineType(number) {
+    if (!number) return 'unknown';
+    if (/^\+?1\d{10}$/.test(number.replace(/\s/g, ''))) return 'international';
+    if (VOIP_PATTERNS.some(p => p.test(number.replace(/\s/g, '')))) return 'suspicious_pattern';
+    if (/^09\d{8}$/.test(number)) return 'mobile';
+    if (/^07\d{8}$/.test(number)) return 'mobile';
+    if (/^011\d{7}$/.test(number)) return 'VoIP';
+    // Hash-based pseudo-classification
+    const hash = number.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    if (hash % 4 === 0) return 'VoIP';
+    if (hash % 7 === 0) return 'international';
+    return 'mobile';
+  }
+
+  // ── VELOCITY SIMULATION ──────────────────────────────────────────────
+  function simulateVelocity(sender) {
+    const hash = (sender || '').split('').reduce((a, c) => a + c.charCodeAt(0) * 7, 0);
+    const base = hash % 80;
+    // Add some randomness
+    return base + Math.floor(Math.random() * 15);
+  }
+
+  // ── STRUCTURED JSON RESPONSE BUILDER ────────────────────────────────
+  function buildJSONResponse(input, result) {
+    return JSON.stringify({
+      request_id: genId(),
+      timestamp: result.timestamp,
+      sender: { number: input.sender, line_type: result.lineType, velocity_per_hr: result.velocity },
+      communication: { type: input.type, content_length: (input.text || '').length, duration_sec: input.duration || null },
+      nlp_analysis: {
+        detected_language: result.nlp.language,
+        language_confidence: result.nlp.languageConfidence,
+        context: result.nlp.contextLabel,
+        context_confidence: result.nlp.contextConfidence,
+        model_confidence: result.nlp.modelConfidence,
+        trigger_count: result.nlp.triggerCount,
+        detected_terms: result.nlp.triggers.map(t => ({ term: t.term, weight: t.weight, category: t.category, language: t.language }))
+      },
+      risk_score: result.risk_score,
+      recommended_action: result.recommended_action,
+      verdict: result.verdict,
+      threat_category: result.threatCategory,
+      trigger_reasons: result.trigger_reasons,
+      mitigation: result.recommended_action === 'BLOCK' ? 'Block communication, add sender to watchlist, notify user'
+        : result.recommended_action === 'WARN' ? 'Allow with warning, monitor sender for 24h, log for review'
+        : 'Allow communication, no action required'
+    }, null, 2);
+  }
+
+  // ── CDR / SMS METADATA INGESTION WORKER ──────────────────────────────
+  function generateCDR() {
+    const cellTowers = ['ADD-001', 'ADD-002', 'ADN-003', 'DRD-004', 'BJD-005', 'MKLL-006', 'HWR-007', 'GMR-008'];
+    const imsiPrefix = '636014';
+    const imeiPrefix = '35';
+    const types = ['call', 'sms'];
+    const sampleTexts = [
+      'Your telebirr OTP is 123456',
+      'Congratulations! You won 50000 Birr telebirr reward. Claim now',
+      'Urgent: Your account will be suspended. Send PIN to verify',
+      'Hello, how are you today?',
+      'ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት ቅናትዎን ይግቡ',
+      'Meeting at 3pm tomorrow',
+      'telebirr PIN verification required immediately',
+      'Free 10GB data for ethio telecom customers. Click here',
+      'አስቸኳይ ገንዘብ ያስፈልገናል',
+      'Your package expires today. Renew now',
+      'dhibbantaa maallaqa sirra ergaa pinsirma kee ergi',
+      'Call me back when free',
+      'ብኸበር ኣካውንትካ ክቕርብ ኢሉ ኣሎ',
+      'Verify your account or it will be blocked',
+      'Winner! Claim your telebirr cash reward'
+    ];
+    const senders = ['0912345678', '0987654321', '0712345678', '0119876543', '+14455551234', '0998877665', '0955443322', '0112233445'];
+
+    const sender = senders[Math.floor(Math.random() * senders.length)];
+    const text = sampleTexts[Math.floor(Math.random() * sampleTexts.length)];
+    const type = types[Math.floor(Math.random() * types.length)];
+    const imsi = imsiPrefix + String(Math.floor(Math.random() * 9999999)).padStart(7, '0');
+    const imei = imeiPrefix + String(Math.floor(Math.random() * 99999999999)).padStart(11, '0');
+    const towerId = cellTowers[Math.floor(Math.random() * cellTowers.length)];
+    const duration = type === 'call' ? Math.floor(Math.random() * 60) + 1 : null;
+    const now = Date.now();
+    const ts = new Date(now - Math.floor(Math.random() * 60000)).toISOString();
+
+    return {
+      id: genId(),
+      sender, type, text, duration,
+      imsi, imei, cellTower: towerId,
+      timestamp: ts,
+      isCDR: true
+    };
+  }
+
+  // ── ANOMALY DETECTION ────────────────────────────────────────────────
+  function detectAnomalies(cdr, recentCDRs) {
+    const anomalies = [];
+
+    // Velocity spike: same IMSI > 10 in 5 min
+    const sameIMSI = recentCDRs.filter(c => c.imsi === cdr.imsi && new Date(cdr.timestamp) - new Date(c.timestamp) < 300000);
+    if (sameIMSI.length > 10) anomalies.push({ type: 'VELOCITY_SPIKE', severity: 'high', detail: `${sameIMSI.length} events from same IMSI in 5 min` });
+
+    // Geographic impossibility: different towers in impossible timeframe
+    const recentTowers = recentCDRs.filter(c => c.imsi === cdr.imsi && new Date(cdr.timestamp) - new Date(c.timestamp) < 120000);
+    if (recentTowers.length > 0) {
+      const otherTowers = recentTowers.map(t => t.cellTower).filter(t => t !== cdr.cellTower);
+      if (otherTowers.length > 0) {
+        anomalies.push({ type: 'GEO_IMPOSSIBILITY', severity: 'high', detail: `IMSI appeared at ${cdr.cellTower} and ${[...new Set(otherTowers)].join(', ')} within 2 min` });
+      }
+    }
+
+    // IMEI swap: same IMSI, different IMEI
+    const sameIMSIDiffIMEI = recentCDRs.filter(c => c.imsi === cdr.imsi && c.imei !== cdr.imei);
+    if (sameIMSIDiffIMEI.length > 2) anomalies.push({ type: 'IMEI_SWAP', severity: 'medium', detail: `${sameIMSIDiffIMEI.length} IMEI changes for same IMSI` });
+
+    return anomalies;
+  }
+
+  // ── AGENTIC AI CASE GENERATOR ────────────────────────────────────────
+  function generateCase(tx) {
+    const risk = scoreRisk(tx);
+    if (risk.risk_score < 70) return null;
+
+    // Simulate caller history
+    const history = Store.get(KEYS.traffic).filter(t => t.sender === tx.sender && t.id !== tx.id).slice(0, 10);
+    const priorFlags = history.filter(t => t.verdict === 'WARNING' || t.verdict === 'BLOCKED');
+
+    // Cross-reference scam alerts
+    const bl = Store.get(KEYS.blacklist);
+    const blMatch = bl.find(b => b.number === tx.sender);
+    const reports = Store.get(KEYS.userReports);
+    const reportMatch = reports.find(r => r.number === tx.sender);
+
+    // Generate plain-language summary
+    const termList = risk.nlp.triggers.slice(0, 5).map(t => `"${t.term}" (${t.language})`).join(', ');
+    const summary = `This ${tx.type === 'call' ? 'voice call' : 'SMS message'} from ${tx.sender} scored ${risk.risk_score}% fraud risk. ` +
+      `The NLP pipeline detected ${risk.nlp.triggerCount} suspicious term(s): ${termList || 'none'}. ` +
+      `The sender line is classified as ${risk.lineType} with a message velocity of ${risk.velocity} per hour. ` +
+      (priorFlags.length > 0 ? `The sender has ${priorFlags.length} prior flag(s) in the system. ` : '') +
+      (blMatch ? `The sender is present in the user-reported blacklist with reason: "${blMatch.reason}". ` : '') +
+      (reportMatch ? `The sender has ${reportMatch.reportCount} user report(s) filed against it. ` : '') +
+      `Recommended action: ${risk.recommended_action}.`;
+
+    // Draft mitigation strategy
+    let mitigation;
+    if (risk.recommended_action === 'BLOCK') {
+      mitigation = `1. Immediately block sender ${tx.sender} from all telebirr-related communications.\n` +
+        `2. Add sender to consortium shared blacklist (anonymized).\n` +
+        `3. Notify the targeted subscriber via SMS: "Potential fraud attempt blocked. Do not share PIN/OTP."\n` +
+        `4. Escalate to Tier-2 security analyst for manual review within 1 hour.\n` +
+        `5. Freeze any telebirr transactions initiated by this sender in the last 24h.\n` +
+        `6. Generate incident report for compliance audit trail.`;
+    } else {
+      mitigation = `1. Flag sender ${tx.sender} for enhanced monitoring for 48 hours.\n` +
+        `2. Log all communications for pattern analysis.\n` +
+        `3. Send precautionary notification to subscriber.\n` +
+        `4. Re-evaluate risk score after 48h observation window.`;
+    }
+
+    return {
+      caseId: 'CASE-' + Date.now().toString(36).toUpperCase(),
+      transactionId: tx.id || genId(),
+      sender: tx.sender,
+      riskScore: risk.risk_score,
+      threatCategory: risk.threatCategory,
+      language: risk.nlp.language,
+      triggerReasons: risk.trigger_reasons,
+      nlpSummary: risk.nlp,
+      callerHistory: history.map(h => ({ id: h.id, timestamp: h.timestamp, verdict: h.verdict, riskScore: h.riskScore })),
+      priorFlags: priorFlags.length,
+      blacklistMatch: !!blMatch,
+      userReports: reportMatch ? reportMatch.reportCount : 0,
+      summary,
+      mitigation,
+      status: 'OPEN',
+      createdAt: new Date().toISOString(),
+      anomalies: tx.anomalies || []
+    };
+  }
+
+  // ── CONSORTIUM BLACKLIST SYNC ────────────────────────────────────────
+  function anonymizeEntity(number) {
+    // Anonymize by hashing (simulated)
+    let hash = 0;
+    for (let i = 0; i < number.length; i++) hash = ((hash << 5) - hash + number.charCodeAt(i)) | 0;
+    return 'SHA256:' + Math.abs(hash).toString(16).padStart(8, '0') + '****';
+  }
+
+  function seedConsortium() {
+    const existing = Store.get(KEYS.consortiumList);
+    if (existing.length > 0) return;
+    const seeds = [
+      { id: genId(), number: '+14455551234', hash: anonymizeEntity('+14455551234'), entityType: 'compromised_voip_proxy', region: 'INTL', riskLevel: 92, sharedBy: 'Consortium-KE', date: '2025-01-10' },
+      { id: genId(), number: '0119876543', hash: anonymizeEntity('0119876543'), entityType: 'known_mule_account', region: 'ADD', riskLevel: 85, sharedBy: 'Consortium-ET', date: '2025-01-08' },
+      { id: genId(), number: '+2348001234', hash: anonymizeEntity('+2348001234'), entityType: 'synthetic_identity', region: 'INTL', riskLevel: 88, sharedBy: 'Consortium-NG', date: '2025-01-12' },
+      { id: genId(), number: '0712345678', hash: anonymizeEntity('0712345678'), entityType: 'known_mule_account', region: 'DRD', riskLevel: 80, sharedBy: 'Consortium-ET', date: '2025-01-05' },
+      { id: genId(), number: '+2547009988', hash: anonymizeEntity('+2547009988'), entityType: 'compromised_voip_proxy', region: 'INTL', riskLevel: 90, sharedBy: 'Consortium-KE', date: '2025-01-14' }
+    ];
+    Store.set(KEYS.consortiumList, seeds);
+  }
+
+  function syncToConsortium(number, riskScore, entityType) {
+    const list = Store.get(KEYS.consortiumList);
+    const entry = {
+      id: genId(),
+      number,
+      hash: anonymizeEntity(number),
+      entityType: entityType || 'flagged_fraud_signal',
+      region: 'ET',
+      riskLevel: riskScore,
+      sharedBy: 'FTI-Local',
+      date: new Date().toISOString().slice(0, 10)
+    };
+    list.unshift(entry);
+    Store.set(KEYS.consortiumList, list.slice(0, 200));
+    return entry;
+  }
+
+  function checkConsortium(number) {
+    const list = Store.get(KEYS.consortiumList);
+    return list.find(e => e.number === number) || null;
+  }
+
+  // ── RULES LAB (SHADOW MODE) ──────────────────────────────────────────
+  const DEFAULT_RULES = [
+    { id: 'rule-001', name: 'Credential Keyword Block', condition: 'keyword_match("pin","otp","password","telebirr")', threshold: 70, action: 'BLOCK', enabled: true, active: false },
+    { id: 'rule-002', name: 'VoIP + Urgent Tone', condition: 'line_type == "VoIP" AND urgency_count >= 2', threshold: 60, action: 'BLOCK', enabled: true, active: false },
+    { id: 'rule-003', name: 'Velocity Spike Alert', condition: 'velocity > 50', threshold: 55, action: 'WARN', enabled: true, active: false },
+    { id: 'rule-004', name: 'International Sender Flag', condition: 'line_type == "international"', threshold: 40, action: 'WARN', enabled: true, active: false },
+    { id: 'rule-005', name: 'Reward/Lottery Phishing', condition: 'keyword_match("reward","winner","congratulations")', threshold: 50, action: 'WARN', enabled: true, active: false },
+    { id: 'rule-006', name: 'Blacklist Auto-Block', condition: 'blacklist_match == true', threshold: 75, action: 'BLOCK', enabled: true, active: false }
+  ];
+
+  function getRules() {
+    return Store.get(KEYS.rules).length > 0 ? Store.get(KEYS.rules) : DEFAULT_RULES;
+  }
+
+  function saveRule(rule) {
+    const rules = getRules();
+    const idx = rules.findIndex(r => r.id === rule.id);
+    if (idx >= 0) rules[idx] = rule;
+    else rules.push({ ...rule, id: rule.id || genId() });
+    Store.set(KEYS.rules, rules);
+    return rules;
+  }
+
+  function deleteRule(id) {
+    const rules = getRules().filter(r => r.id !== id);
+    Store.set(KEYS.rules, rules);
+    return rules;
+  }
+
+  function runShadowTest(rule) {
+    // Run rule against historical traffic logs
+    const logs = Store.get(KEYS.traffic);
+    if (logs.length === 0) return { tested: 0, wouldBlock: 0, wouldWarn: 0, falsePositiveRate: 0, detectionRate: 0 };
+
+    let blocked = 0, warned = 0, falsePositives = 0, caught = 0;
+    logs.forEach(tx => {
+      const risk = scoreRisk({ sender: tx.sender, type: tx.type, text: tx.text, duration: tx.duration });
+      const ruleScore = risk.risk_score; // Simplified: apply rule threshold
+      if (ruleScore >= rule.threshold) {
+        if (rule.action === 'BLOCK') { blocked++; if (risk.recommended_action === 'ALLOW') falsePositives++; else caught++; }
+        if (rule.action === 'WARN') { warned++; if (risk.recommended_action === 'ALLOW') falsePositives++; else caught++; }
+      }
+    });
+
+    const totalFlagged = blocked + warned;
+    const fpRate = totalFlagged > 0 ? (falsePositives / totalFlagged * 100) : 0;
+    const detectionRate = logs.length > 0 ? (caught / logs.filter(t => t.verdict !== 'SAFE').length * 100) : 0;
+
+    return {
+      tested: logs.length,
+      wouldBlock: blocked,
+      wouldWarn: warned,
+      falsePositiveRate: Math.round(fpRate * 10) / 10,
+      detectionRate: Math.round(detectionRate * 10) / 10,
+      efficiency: Math.round((1 - fpRate / 100) * 100)
+    };
+  }
+
+  // ── USER REPORTING ───────────────────────────────────────────────────
+  function submitReport(report) {
+    const reports = Store.get(KEYS.userReports);
+    // Check if number already reported
+    let existing = reports.find(r => r.number === report.number);
+    if (existing) {
+      existing.reportCount = (existing.reportCount || 1) + 1;
+      existing.reports = existing.reports || [];
+      existing.reports.push({ text: report.messageText, date: new Date().toISOString(), reporter: report.reporterName || 'anonymous' });
+    } else {
+      existing = {
+        id: genId(),
+        number: report.number,
+        reportCount: 1,
+        category: report.category || 'scam_attempt',
+        reports: [{ text: report.messageText, date: new Date().toISOString(), reporter: report.reporterName || 'anonymous' }],
+        date: new Date().toISOString()
+      };
+      reports.unshift(existing);
+    }
+    Store.set(KEYS.userReports, reports.slice(0, 500));
+
+    // Auto-add to blacklist if reported 3+ times
+    if (existing.reportCount >= 3) {
+      addToBlacklist(report.number, `User-reported scam (${existing.reportCount} reports)`, 'community');
+    }
+
+    return existing;
+  }
+
+  function addToBlacklist(number, reason, source) {
+    const bl = Store.get(KEYS.blacklist);
+    if (!bl.find(b => b.number === number)) {
+      bl.unshift({
+        id: genId(),
+        number,
+        reason,
+        source: source || 'system',
+        date: new Date().toISOString().slice(0, 10),
+        addedAt: new Date().toISOString()
+      });
+      Store.set(KEYS.blacklist, bl.slice(0, 500));
+    }
+    return bl;
+  }
+
+  // ── SEED DATA ────────────────────────────────────────────────────────
+  function seedTraffic() {
+    if (Store.get(KEYS.traffic).length > 0) return;
+    const seed = [
+      { id: genId(), sender: '0912345678', type: 'sms', text: 'Your telebirr OTP is 847392', duration: null, timestamp: new Date(Date.now() - 3600000).toISOString(), riskScore: 12, verdict: 'SAFE', verdictClass: 'safe', threatCategory: 'Safe', lineType: 'mobile', velocity: 3 },
+      { id: genId(), sender: '+14455551234', type: 'sms', text: 'Congratulations! You won 50000 Birr telebirr reward. Claim now', duration: null, timestamp: new Date(Date.now() - 7200000).toISOString(), riskScore: 78, verdict: 'BLOCKED', verdictClass: 'blocked', threatCategory: 'SMS Phishing', lineType: 'international', velocity: 62 },
+      { id: genId(), sender: '0119876543', type: 'call', text: 'Urgent: Your account will be suspended. Send PIN to verify', duration: 3, timestamp: new Date(Date.now() - 10800000).toISOString(), riskScore: 85, verdict: 'BLOCKED', verdictClass: 'blocked', threatCategory: 'Voice Spoofing', lineType: 'VoIP', velocity: 45 },
+      { id: genId(), sender: '0987654321', type: 'sms', text: 'Meeting at 3pm tomorrow', duration: null, timestamp: new Date(Date.now() - 14400000).toISOString(), riskScore: 5, verdict: 'SAFE', verdictClass: 'safe', threatCategory: 'Safe', lineType: 'mobile', velocity: 2 },
+      { id: genId(), sender: '0712345678', type: 'sms', text: 'ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት ቅናትዎን ይግቡ', duration: null, timestamp: new Date(Date.now() - 18000000).toISOString(), riskScore: 72, verdict: 'BLOCKED', verdictClass: 'blocked', threatCategory: 'SMS Phishing', lineType: 'suspicious_pattern', velocity: 55 },
+      { id: genId(), sender: '0955443322', type: 'call', text: 'Hello, how are you today?', duration: 45, timestamp: new Date(Date.now() - 21600000).toISOString(), riskScore: 8, verdict: 'SAFE', verdictClass: 'safe', threatCategory: 'Safe', lineType: 'mobile', velocity: 1 },
+      { id: genId(), sender: '0998877665', type: 'sms', text: 'Free 10GB data for ethio telecom customers. Click here to claim', duration: null, timestamp: new Date(Date.now() - 25200000).toISOString(), riskScore: 48, verdict: 'WARNING', verdictClass: 'warning', threatCategory: 'SMS Phishing', lineType: 'mobile', velocity: 12 },
+      { id: genId(), sender: '0112233445', type: 'call', text: 'Verify your account or it will be blocked', duration: 8, timestamp: new Date(Date.now() - 28800000).toISOString(), riskScore: 65, verdict: 'WARNING', verdictClass: 'warning', threatCategory: 'Impersonation', lineType: 'VoIP', velocity: 30 }
+    ];
+    Store.set(KEYS.traffic, seed);
+  }
+
+  // ── NAVIGATION ───────────────────────────────────────────────────────
+  const PAGES = [
+    { href: 'index.html', label: 'Home', icon: 'M3 12l9-9 9 9M5 10v10h14V10' },
+    { href: 'simulation.html', label: 'Interceptor', icon: 'M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z' },
+    { href: 'dashboard.html', label: 'Dashboard', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
+    { href: 'report.html', label: 'Report', icon: 'M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z' },
+    { href: 'investigations.html', label: 'AI Agent', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
+    { href: 'cdr-stream.html', label: 'CDR Stream', icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
+    { href: 'consortium.html', label: 'Consortium', icon: 'M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4' },
+    { href: 'rules-lab.html', label: 'Rules Lab', icon: 'M10.3 3.3l6.4 6.4a1 1 0 010 1.4l-7.6 7.6a1 1 0 01-.7.3H4a1 1 0 01-1-1v-3.4a1 1 0 01.3-.7l7.6-7.6a1 1 0 011.4 0z' }
+  ];
+
+  function buildNav(currentPage) {
+    let nav = document.createElement('nav');
+    nav.className = 'navbar';
+    nav.innerHTML = `
+      <div class="nav-brand" onclick="location.href='index.html'">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <path d="M14 2L4 6v6c0 6 4 10 10 14 6-4 10-8 10-14V6L14 2z" fill="url(#navGrad)" stroke="#0ad9b9" stroke-width="1.5"/>
+          <path d="M10 14l3 3 5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs><linearGradient id="navGrad" x1="0" y1="0" x2="28" y2="28"><stop offset="0" stop-color="#0a5c5c"/><stop offset="1" stop-color="#063a3a"/></linearGradient></defs>
+        </svg>
+        <span>Fraud Interceptor</span>
+      </div>
+      <button class="nav-toggle" onclick="document.querySelector('.nav-links').classList.toggle('open')">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="nav-links">
+        ${PAGES.map(p => `<a href="${p.href}" class="${p.href === currentPage ? 'active' : ''}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${p.icon}"/></svg>
+          <span>${p.label}</span>
+        </a>`).join('')}
+      </div>
+    `;
+    document.body.insertBefore(nav, document.body.firstChild);
+  }
+
+  // ── SVG CHART RENDERERS ──────────────────────────────────────────────
+  function donutChart(data, target) {
+    const total = data.reduce((s, d) => s + d.value, 0) || 1;
+    let offset = 0;
+    const radius = 70, stroke = 24, circumference = 2 * Math.PI * radius;
+    let segments = '';
+    data.forEach((d, i) => {
+      const pct = d.value / total;
+      const len = pct * circumference;
+      segments += `<circle cx="90" cy="90" r="${radius}" fill="none" stroke="${d.color}" stroke-width="${stroke}" stroke-dasharray="${len} ${circumference - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 90 90)" style="transition:stroke-dasharray 0.6s ease"/>`;
+      offset += len;
+    });
+    const center = data.reduce((s, d) => s + d.value, 0);
+    target.innerHTML = `<svg viewBox="0 0 180 180" width="100%" height="200">${segments}<text x="90" y="85" text-anchor="middle" fill="#e2e8f0" font-size="28" font-weight="700">${center}</text><text x="90" y="105" text-anchor="middle" fill="#64748b" font-size="11">Total Events</text></svg>`;
+  }
+
+  function barChart(data, target) {
+    const max = Math.max(...data.map(d => d.value), 1);
+    const barW = 40, gap = 16, chartH = 160, baseY = 180;
+    let bars = '';
+    data.forEach((d, i) => {
+      const h = (d.value / max) * chartH;
+      const x = i * (barW + gap) + 10;
+      bars += `<rect x="${x}" y="${baseY - h}" width="${barW}" height="${h}" rx="4" fill="${d.color}" style="transition:height 0.5s ease"/>`;
+      bars += `<text x="${x + barW / 2}" y="${baseY + 16}" text-anchor="middle" fill="#94a3b8" font-size="10">${d.label}</text>`;
+      bars += `<text x="${x + barW / 2}" y="${baseY - h - 6}" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">${d.value}</text>`;
+    });
+    target.innerHTML = `<svg viewBox="0 0 ${data.length * (barW + gap) + 20} 200" width="100%" height="200">${bars}<line x1="0" y1="${baseY}" x2="${data.length * (barW + gap) + 20}" y2="${baseY}" stroke="#1e3a3a" stroke-width="1"/></svg>`;
+  }
+
+  function lineChart(data, target) {
+    if (data.length < 2) { target.innerHTML = '<div class="empty-state">Not enough data points</div>'; return; }
+    const max = Math.max(...data, 100);
+    const w = 100, h = 150, chartH = 120;
+    const pts = data.map((v, i) => {
+      const x = (i / (data.length - 1)) * w * 9 + 10;
+      const y = chartH - (v / max) * chartH + 15;
+      return `${x},${y}`;
+    }).join(' ');
+    const area = pts.split(' ').map((p, i) => p).join(' ');
+    target.innerHTML = `<svg viewBox="0 0 ${w * 10} 160" width="100%" height="180">
+      <defs><linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0ad9b9" stop-opacity="0.4"/><stop offset="1" stop-color="#0ad9b9" stop-opacity="0"/></linearGradient></defs>
+      <polyline points="${pts}" fill="none" stroke="#0ad9b9" stroke-width="2"/>
+      <polygon points="${pts} ${w * 9 + 10},150 10,150" fill="url(#lineGrad)"/>
+      ${data.map((v, i) => { const x = (i / (data.length - 1)) * w * 9 + 10; const y = chartH - (v / max) * chartH + 15; return `<circle cx="${x}" cy="${y}" r="3" fill="#0ad9b9"/>`; }).join('')}
+    </svg>`;
+  }
+
+  // ── STATS HELPER ─────────────────────────────────────────────────────
+  function getStats() {
+    const traffic = Store.get(KEYS.traffic);
+    const total = traffic.length;
+    const blocked = traffic.filter(t => t.verdictClass === 'blocked').length;
+    const flagged = traffic.filter(t => t.verdictClass === 'warning').length;
+    const safe = traffic.filter(t => t.verdictClass === 'safe').length;
+    const fraudRate = total > 0 ? Math.round(((blocked + flagged) / total) * 100) : 0;
+    return { total, blocked, flagged, safe, fraudRate };
+  }
+
+  // ── COUNTER ANIMATION ────────────────────────────────────────────────
+  function animateCount(el, target, suffix) {
+    if (!el) return;
+    let current = 0;
+    const step = Math.ceil(target / 30) || 1;
+    const timer = setInterval(() => {
+      current += step;
+      if (current >= target) { current = target; clearInterval(timer); }
+      el.textContent = current.toLocaleString() + (suffix || '');
+    }, 25);
+  }
+
+  // ── INIT ─────────────────────────────────────────────────────────────
+  function init(page) {
+    buildNav(page);
+    seedTraffic();
+    seedConsortium();
+  }
+
+  // ── EXPORT ────────────────────────────────────────────────────────────
+  global.FTI = {
+    init, Store, KEYS, genId,
+    classifyNLP, scoreRisk, buildJSONResponse,
+    generateCDR, detectAnomalies,
+    generateCase, detectLanguage,
+    anonymizeEntity, seedConsortium, syncToConsortium, checkConsortium,
+    getRules, saveRule, deleteRule, runShadowTest, DEFAULT_RULES,
+    submitReport, addToBlacklist,
+    donutChart, barChart, lineChart,
+    getStats, animateCount, PAGES
+  };
+
+})(window);

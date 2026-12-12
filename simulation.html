@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Interceptor — Live Simulation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+  <div class="page-header">
+    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Live Simulation &amp; Interceptor</h1>
+    <div class="subtitle">Test incoming calls or SMS against the multilingual AI fraud detection pipeline</div>
+  </div>
+
+  <div class="grid grid-auto">
+    <!-- LEFT: INPUT FORM -->
+    <div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">Simulate Communication</div>
+
+        <div class="form-group">
+          <label class="form-label">Sender Number</label>
+          <input type="text" class="form-input" id="senderInput" placeholder="e.g. 0912345678, +14455551234, 0119876543">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Communication Type</label>
+            <select class="form-select" id="typeSelect" onchange="toggleFields()">
+              <option value="sms">SMS Message</option>
+              <option value="call">Voice Call</option>
+            </select>
+          </div>
+          <div class="form-group" id="durationGroup" style="display:none">
+            <label class="form-label">Call Duration (seconds)</label>
+            <input type="number" class="form-input" id="durationInput" placeholder="0" min="0" max="600">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="textLabel">Message Text</label>
+          <textarea class="form-textarea" id="textInput" placeholder="Type or paste the SMS message content here..."></textarea>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="analyzeTraffic()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Analyze Traffic
+          </button>
+          <button class="btn btn-secondary" onclick="loadSample()">Load Sample</button>
+          <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
+        </div>
+      </div>
+
+      <!-- QUICK SAMPLES -->
+      <div class="card">
+        <div class="card-title">Quick Test Scenarios</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="pill" onclick="loadScenario(0)" style="text-align:left;white-space:normal">SMS Phishing — "Congratulations! You won 50000 Birr telebirr reward. Claim now"</button>
+          <button class="pill" onclick="loadScenario(1)" style="text-align:left;white-space:normal">Vishing — "Urgent: Your account will be suspended. Send PIN to verify" (3s call)</button>
+          <button class="pill" onclick="loadScenario(2)" style="text-align:left;white-space:normal">Amharic Phishing — "ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት ቅናትዎን ይግቡ"</button>
+          <button class="pill" onclick="loadScenario(3)" style="text-align:left;white-space:normal">Safe Message — "Your telebirr OTP is 847392" (legitimate)</button>
+          <button class="pill" onclick="loadScenario(4)" style="text-align:left;white-space:normal">Oromo Scam — "dhibbantaa maallaqa sirra ergaa pinsirma kee ergi"</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS -->
+    <div>
+      <div class="card" id="resultCard" style="margin-bottom:20px">
+        <div class="card-title">Analysis Result</div>
+        <div id="resultPlaceholder" style="text-align:center;padding:40px 0;color:var(--text-mute)">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:16px"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+          <p>Run an analysis to see the risk score, verdict, and detected triggers.</p>
+        </div>
+        <div id="resultContent" style="display:none">
+          <!-- Risk Gauge -->
+          <div class="risk-gauge" id="gaugeContainer"></div>
+          <!-- Verdict -->
+          <div style="text-align:center;margin:20px 0" id="verdictContainer"></div>
+          <!-- Action -->
+          <div style="text-align:center;margin-bottom:20px" id="actionContainer"></div>
+        </div>
+      </div>
+
+      <!-- NLP PANEL -->
+      <div class="card" id="nlpCard" style="display:none;margin-bottom:20px">
+        <div class="card-title">NLP Classification (XLM-RoBERTa Simulation)</div>
+        <div id="nlpContent"></div>
+      </div>
+
+      <!-- TRIGGERS -->
+      <div class="card" id="triggerCard" style="display:none;margin-bottom:20px">
+        <div class="card-title">Detected Trigger Reasons</div>
+        <div id="triggerContent"></div>
+      </div>
+
+      <!-- JSON RESPONSE -->
+      <div class="card" id="jsonCard" style="display:none">
+        <div class="card-title">Structured JSON Response</div>
+        <div class="json-output" id="jsonOutput"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECENT SIMULATIONS -->
+  <div class="card" style="margin-top:24px">
+    <div class="card-title">Recent Simulations</div>
+    <div class="table-wrap" id="recentTable">
+      <div class="empty-state">No simulations yet. Analyze a communication to see it here.</div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  FTI.init('simulation.html');
+
+  const SAMPLES = [
+    { sender: '+14455551234', type: 'sms', text: 'Congratulations! You won 50000 Birr telebirr reward. Claim now', duration: null },
+    { sender: '0119876543', type: 'call', text: 'Urgent: Your account will be suspended. Send PIN to verify', duration: 3 },
+    { sender: '0712345678', type: 'sms', text: 'ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት ቅናትዎን ይግቡ', duration: null },
+    { sender: '0912345678', type: 'sms', text: 'Your telebirr OTP is 847392', duration: null },
+    { sender: '0987654321', type: 'sms', text: 'dhibbantaa maallaqa sirra ergaa pinsirma kee ergi', duration: null }
+  ];
+
+  function toggleFields() {
+    const type = document.getElementById('typeSelect').value;
+    const durGroup = document.getElementById('durationGroup');
+    const textLabel = document.getElementById('textLabel');
+    const textInput = document.getElementById('textInput');
+    if (type === 'call') {
+      durGroup.style.display = 'block';
+      textLabel.textContent = 'Call Content / Transcript';
+      textInput.placeholder = 'Type or paste the call transcript...';
+    } else {
+      durGroup.style.display = 'none';
+      textLabel.textContent = 'Message Text';
+      textInput.placeholder = 'Type or paste the SMS message content here...';
+    }
+  }
+
+  function loadSample() { loadScenario(Math.floor(Math.random() * SAMPLES.length)); }
+
+  function loadScenario(i) {
+    const s = SAMPLES[i];
+    document.getElementById('senderInput').value = s.sender;
+    document.getElementById('typeSelect').value = s.type;
+    document.getElementById('textInput').value = s.text;
+    if (s.duration !== null) document.getElementById('durationInput').value = s.duration;
+    toggleFields();
+  }
+
+  function clearForm() {
+    document.getElementById('senderInput').value = '';
+    document.getElementById('textInput').value = '';
+    document.getElementById('durationInput').value = '';
+    document.getElementById('typeSelect').value = 'sms';
+    toggleFields();
+  }
+
+  function analyzeTraffic() {
+    const sender = document.getElementById('senderInput').value.trim();
+    const type = document.getElementById('typeSelect').value;
+    const text = document.getElementById('textInput').value.trim();
+    const duration = type === 'call' ? parseInt(document.getElementById('durationInput').value) || 0 : null;
+
+    if (!sender || !text) {
+      alert('Please enter a sender number and message text.');
+      return;
+    }
+
+    const input = { sender, type, text, duration };
+    const result = FTI.scoreRisk(input);
+    const jsonStr = FTI.buildJSONResponse(input, result);
+
+    // Show results
+    document.getElementById('resultPlaceholder').style.display = 'none';
+    document.getElementById('resultContent').style.display = 'block';
+
+    // Draw gauge
+    drawGauge(result.risk_score, result.verdictClass);
+
+    // Verdict badge
+    document.getElementById('verdictContainer').innerHTML =
+      `<div class="verdict-badge ${result.verdictClass}">${result.verdict}</div>`;
+
+    // Action
+    const actionColor = result.recommendedAction === 'BLOCK' ? 'var(--red)' : result.recommendedAction === 'WARN' ? 'var(--amber)' : 'var(--green)';
+    document.getElementById('actionContainer').innerHTML =
+      `<div style="font-size:13px;color:var(--text-dim)">Recommended Action: <strong style="color:${actionColor}">${result.recommendedAction}</strong></div>`;
+
+    // NLP Panel
+    document.getElementById('nlpCard').style.display = 'block';
+    document.getElementById('nlpContent').innerHTML = buildNLPPanel(result.nlp);
+
+    // Triggers
+    document.getElementById('triggerCard').style.display = 'block';
+    document.getElementById('triggerContent').innerHTML = result.trigger_reasons.length > 0
+      ? result.trigger_reasons.map(t => `
+        <div class="trigger-item">
+          <div class="trigger-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
+          <div class="trigger-body">
+            <div class="trigger-signal">${t.signal} <span class="trigger-weight">+${t.weight}%</span></div>
+            <div class="trigger-detail">${t.detail}</div>
+          </div>
+        </div>`).join('')
+      : '<div class="empty-state">No triggers detected — communication appears safe.</div>';
+
+    // JSON
+    document.getElementById('jsonCard').style.display = 'block';
+    document.getElementById('jsonOutput').textContent = jsonStr;
+
+    // Save to traffic store
+    const record = {
+      id: FTI.genId(), sender, type, text, duration,
+      timestamp: new Date().toISOString(),
+      riskScore: result.risk_score,
+      verdict: result.verdict,
+      verdictClass: result.verdictClass,
+      threatCategory: result.threatCategory,
+      lineType: result.lineType,
+      velocity: result.velocity,
+      nlp: { language: result.nlp.language, contextLabel: result.nlp.contextLabel, triggerCount: result.nlp.triggerCount },
+      triggers: result.trigger_reasons
+    };
+    FTI.Store.push(FTI.KEYS.traffic, record);
+
+    // Auto-generate case if > 70%
+    if (result.risk_score >= 70) {
+      const caseData = FTI.generateCase(record);
+      if (caseData) FTI.Store.push(FTI.KEYS.investigations, caseData);
+    }
+
+    // Sync to consortium if blocked
+    if (result.recommendedAction === 'BLOCK') {
+      FTI.syncToConsortium(sender, result.risk_score, 'flagged_fraud_signal');
+    }
+
+    renderRecentTable();
+  }
+
+  function drawGauge(score, verdictClass) {
+    const color = verdictClass === 'blocked' ? '#ef4444' : verdictClass === 'warning' ? '#f5a623' : '#22c55e';
+    const circumference = 2 * Math.PI * 70;
+    const offset = circumference - (score / 100) * circumference;
+
+    document.getElementById('gaugeContainer').innerHTML = `
+      <svg width="200" height="200" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="70" fill="none" stroke="#1a3f43" stroke-width="12"/>
+        <circle cx="100" cy="100" r="70" fill="none" stroke="${color}" stroke-width="12"
+          stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"
+          stroke-linecap="round" style="transition:stroke-dashoffset 1s ease"/>
+      </svg>
+      <div class="gauge-label">
+        <div class="gauge-value" style="color:${color}">${score}<span style="font-size:18px">%</span></div>
+        <div class="gauge-unit">Risk Score</div>
+      </div>`;
+  }
+
+  function buildNLPPanel(nlp) {
+    const langMap = { amharic: 'Amharic', oromo: 'Afaan Oromo', tigrinya: 'Tigrinya', english: 'English', unknown: 'Unknown' };
+    const contextMap = { benign: 'Benign', phishing: 'Phishing', credential_theft: 'Credential Theft', impersonation: 'Impersonation', pressure_tactic: 'Pressure Tactic' };
+
+    let triggerChips = nlp.triggers.slice(0, 8).map(t =>
+      `<span class="tag tag-warning" style="margin:2px">${t.term} · ${t.weight}%</span>`).join('');
+
+    return `
+      <div class="nlp-panel">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+          <div><span class="nlp-lang-badge">${langMap[nlp.language] || nlp.language}</span>
+          <span style="font-size:12px;color:var(--text-dim);margin-left:6px">${Math.round(nlp.languageConfidence * 100)}% confidence</span></div>
+          <div style="margin-left:auto"><span class="tag tag-warning">${contextMap[nlp.contextLabel] || nlp.contextLabel}</span>
+          <span style="font-size:12px;color:var(--text-dim);margin-left:6px">${Math.round(nlp.contextConfidence * 100)}% confidence</span></div>
+        </div>
+        <div style="margin-bottom:14px">
+          <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">Model Confidence (XLM-RoBERTa sim.)</div>
+          <div class="confidence-bar"><div class="confidence-fill" style="width:${nlp.modelConfidence * 100}%"></div></div>
+          <div style="font-size:12px;color:var(--teal);margin-top:4px">${Math.round(nlp.modelConfidence * 100)}%</div>
+        </div>
+        <div class="section-label">Detected Fraud Terms (${nlp.triggerCount})</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px">${triggerChips || '<span style="color:var(--text-mute);font-size:13px">No fraud terms detected.</span>'}</div>
+      </div>`;
+  }
+
+  function renderRecentTable() {
+    const logs = FTI.Store.get(FTI.KEYS.traffic).slice(0, 8);
+    if (logs.length === 0) {
+      document.getElementById('recentTable').innerHTML = '<div class="empty-state">No simulations yet.</div>';
+      return;
+    }
+    document.getElementById('recentTable').innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Time</th><th>Sender</th><th>Type</th><th>Preview</th><th>Risk</th><th>Verdict</th><th>Language</th></tr></thead>
+        <tbody>
+        ${logs.map(t => `<tr>
+          <td style="font-size:12px;color:var(--text-mute)">${new Date(t.timestamp).toLocaleTimeString()}</td>
+          <td style="font-family:var(--mono);font-size:12px">${t.sender}</td>
+          <td>${t.type === 'call' ? 'Call' : 'SMS'}</td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.text || '-'}</td>
+          <td><strong style="color:${t.riskScore >= 70 ? 'var(--red)' : t.riskScore >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore}%</strong></td>
+          <td><span class="tag tag-${t.verdictClass}">${t.verdict}</span></td>
+          <td style="font-size:12px">${t.nlp ? t.nlp.language : '-'}</td>
+        </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  renderRecentTable();
+</script>
+</body>
+</html>

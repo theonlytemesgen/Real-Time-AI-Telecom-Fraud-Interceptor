@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Interceptor — Admin Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container wide">
+  <div class="page-header">
+    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg> Enterprise Admin Dashboard</h1>
+    <div class="subtitle">Real-time telecom traffic monitoring with category breakdowns and network metadata</div>
+  </div>
+
+  <!-- SUMMARY STATS -->
+  <div class="grid grid-4" style="margin-bottom:24px">
+    <div class="stat-card" style="--accent:var(--teal)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+      <div class="stat-value" id="dTotal">0</div>
+      <div class="stat-label">Total Intercepted</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--red)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+      <div class="stat-value" id="dBlocked">0</div>
+      <div class="stat-label">Blocked</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--amber)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
+      <div class="stat-value" id="dFlagged">0</div>
+      <div class="stat-label">Flagged</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--green)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+      <div class="stat-value" id="dPassed">0</div>
+      <div class="stat-label">Passed</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="grid grid-3" style="margin-bottom:24px">
+    <div class="card">
+      <div class="card-title">Fraud Distribution</div>
+      <div id="donutChart"></div>
+      <div id="donutLegend" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Traffic by Verdict</div>
+      <div id="barChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Risk Score Trend</div>
+      <div id="lineChart"></div>
+    </div>
+  </div>
+
+  <!-- TRAFFIC TABLE -->
+  <div class="card">
+    <div class="card-title">Intercepted Traffic Log</div>
+
+    <div class="filter-pills">
+      <div class="pill active" data-filter="all" onclick="setFilter('all')">All Traffic</div>
+      <div class="pill" data-filter="safe" onclick="setFilter('safe')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:middle"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Passed
+      </div>
+      <div class="pill" data-filter="warning" onclick="setFilter('warning')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:middle"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg>
+        Flagged
+      </div>
+      <div class="pill" data-filter="blocked" onclick="setFilter('blocked')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:middle"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        Blocked
+      </div>
+    </div>
+
+    <div class="table-wrap" id="trafficTable"></div>
+  </div>
+</div>
+
+<!-- DETAIL DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="detailDrawer">
+  <div class="drawer-header">
+    <div>
+      <div style="font-size:12px;color:var(--text-dim);font-weight:600">TRANSACTION DETAIL</div>
+      <div id="drawerTxId" style="font-family:var(--mono);font-size:13px;color:var(--teal);margin-top:4px"></div>
+    </div>
+    <button class="drawer-close" onclick="closeDrawer()">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div id="drawerContent"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  FTI.init('dashboard.html');
+
+  let currentFilter = 'all';
+
+  function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    event.target.closest('.pill').classList.add('active');
+    renderTable();
+  }
+
+  function renderStats() {
+    const s = FTI.getStats();
+    document.getElementById('dTotal').textContent = s.total;
+    document.getElementById('dBlocked').textContent = s.blocked;
+    document.getElementById('dFlagged').textContent = s.flagged;
+    document.getElementById('dPassed').textContent = s.safe;
+  }
+
+  function renderCharts() {
+    const logs = FTI.Store.get(FTI.KEYS.traffic);
+
+    // Donut: by threat category
+    const categories = {};
+    logs.forEach(t => {
+      const cat = t.threatCategory || 'Safe';
+      categories[cat] = (categories[cat] || 0) + 1;
+    });
+    const catColors = { 'Safe': '#22c55e', 'SMS Phishing': '#ef4444', 'Voice Spoofing': '#a78bfa', 'Impersonation': '#f5a623' };
+    const donutData = Object.entries(categories).map(([k, v]) => ({ label: k, value: v, color: catColors[k] || '#3b82f6' }));
+    if (donutData.length > 0) FTI.donutChart(donutData, document.getElementById('donutChart'));
+
+    document.getElementById('donutLegend').innerHTML = donutData.map(d =>
+      `<div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:12px;height:12px;border-radius:3px;background:${d.color}"></span> ${d.label} <span style="margin-left:auto;color:var(--text-dim)">${d.value}</span></div>`).join('');
+
+    // Bar: by verdict
+    const safe = logs.filter(t => t.verdictClass === 'safe').length;
+    const flagged = logs.filter(t => t.verdictClass === 'warning').length;
+    const blocked = logs.filter(t => t.verdictClass === 'blocked').length;
+    FTI.barChart([
+      { label: 'Safe', value: safe, color: '#22c55e' },
+      { label: 'Flagged', value: flagged, color: '#f5a623' },
+      { label: 'Blocked', value: blocked, color: '#ef4444' }
+    ], document.getElementById('barChart'));
+
+    // Line: risk scores over time (reversed for chronological order)
+    const riskScores = logs.slice(0, 20).reverse().map(t => t.riskScore || 0);
+    FTI.lineChart(riskScores, document.getElementById('lineChart'));
+  }
+
+  function renderTable() {
+    let logs = FTI.Store.get(FTI.KEYS.traffic);
+    if (currentFilter !== 'all') logs = logs.filter(t => t.verdictClass === currentFilter);
+
+    if (logs.length === 0) {
+      document.getElementById('trafficTable').innerHTML = '<div class="empty-state">No traffic records for this filter.</div>';
+      return;
+    }
+
+    document.getElementById('trafficTable').innerHTML = `
+      <table class="data-table">
+        <thead><tr>
+          <th>Timestamp</th><th>Sender</th><th>Type</th><th>Threat Category</th>
+          <th>Risk</th><th>Verdict</th><th>Language</th><th>Line Type</th><th></th>
+        </tr></thead>
+        <tbody>
+        ${logs.map(t => `<tr style="cursor:pointer" onclick="openDrawer('${t.id}')">
+          <td style="font-size:12px;color:var(--text-mute)">${new Date(t.timestamp).toLocaleString()}</td>
+          <td style="font-family:var(--mono);font-size:12px">${t.sender}</td>
+          <td>${t.type === 'call' ? 'Call' : 'SMS'}</td>
+          <td>${t.threatCategory || 'Safe'}</td>
+          <td><strong style="color:${(t.riskScore || 0) >= 70 ? 'var(--red)' : (t.riskScore || 0) >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore || 0}%</strong></td>
+          <td><span class="tag tag-${t.verdictClass}">${t.verdict}</span></td>
+          <td style="font-size:12px">${t.nlp ? t.nlp.language : '-'}</td>
+          <td style="font-size:12px">${t.lineType || '-'}</td>
+          <td><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></td>
+        </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  function openDrawer(id) {
+    const tx = FTI.Store.get(FTI.KEYS.traffic).find(t => t.id === id);
+    if (!tx) return;
+
+    document.getElementById('drawerTxId').textContent = tx.id;
+    document.getElementById('drawerOverlay').classList.add('open');
+    document.getElementById('detailDrawer').classList.add('open');
+
+    const langMap = { amharic: 'Amharic', oromo: 'Afaan Oromo', tigrinya: 'Tigrinya', english: 'English' };
+
+    let triggersHtml = '';
+    if (tx.triggers && tx.triggers.length > 0) {
+      triggersHtml = tx.triggers.map(t => `
+        <div class="trigger-item">
+          <div class="trigger-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
+          <div class="trigger-body">
+            <div class="trigger-signal">${t.signal} <span class="trigger-weight">+${t.weight}%</span></div>
+            <div class="trigger-detail">${t.detail}</div>
+          </div>
+        </div>`).join('');
+    } else {
+      triggersHtml = '<div class="empty-state">No triggers detected.</div>';
+    }
+
+    // Simulated network metadata
+    const imsi = '636014' + String(tx.sender.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 9999999).padStart(7, '0');
+    const imei = '35' + String((tx.sender.length * 12345678) % 99999999999).padStart(11, '0');
+    const towers = ['ADD-001', 'ADD-002', 'DRD-004', 'BJD-005'];
+    const tower = towers[tx.sender.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % towers.length];
+
+    document.getElementById('drawerContent').innerHTML = `
+      <div style="margin-bottom:20px">
+        <div class="section-label">Verdict</div>
+        <div class="verdict-badge ${tx.verdictClass}" style="font-size:14px">${tx.verdict} — ${tx.riskScore}% Risk</div>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <div class="section-label">Raw Message Payload</div>
+        <div style="background:var(--bg-0);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--mono);font-size:13px;color:var(--text);max-height:120px;overflow-y:auto">${tx.text || '(no text content)'}</div>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <div class="section-label">Network Metadata (CDR)</div>
+        <dl class="kv-list">
+          <dt>Sender</dt><dd>${tx.sender}</dd>
+          <dt>Line Type</dt><dd>${tx.lineType || 'unknown'}</dd>
+          <dt>Type</dt><dd>${tx.type === 'call' ? 'Voice Call' : 'SMS'}</dd>
+          <dt>Duration</dt><dd>${tx.duration !== null ? tx.duration + 's' : 'N/A'}</dd>
+          <dt>IMSI</dt><dd>${imsi}</dd>
+          <dt>IMEI</dt><dd>${imei}</dd>
+          <dt>Cell Tower</dt><dd>${tower}</dd>
+          <dt>Velocity/hr</dt><dd>${tx.velocity || 0}</dd>
+          <dt>Timestamp</dt><dd>${new Date(tx.timestamp).toISOString()}</dd>
+        </dl>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <div class="section-label">NLP Classification</div>
+        <div class="nlp-panel">
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <span class="nlp-lang-badge">${langMap[tx.nlp?.language] || tx.nlp?.language || 'Unknown'}</span>
+            <span class="tag tag-warning">${tx.threatCategory || 'Safe'}</span>
+            <span style="font-size:12px;color:var(--text-dim);align-self:center">${tx.nlp?.triggerCount || 0} fraud terms</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <div class="section-label">Detected Triggers</div>
+        ${triggersHtml}
+      </div>
+
+      <div style="margin-bottom:20px">
+        <div class="section-label">Recommended Mitigation</div>
+        <div style="background:var(--bg-1);border-radius:8px;padding:14px;font-size:13px;color:var(--text-dim);line-height:1.6">
+          ${tx.verdictClass === 'blocked' ? 'Block communication, add sender to watchlist, notify subscriber via SMS: "Potential fraud attempt blocked. Do not share PIN/OTP." Escalate to Tier-2 analyst.' :
+            tx.verdictClass === 'warning' ? 'Allow with warning, monitor sender for 24h, log for pattern review. Send precautionary notification.' :
+            'Allow communication. No action required.'}
+        </div>
+      </div>
+    `;
+  }
+
+  function closeDrawer() {
+    document.getElementById('drawerOverlay').classList.remove('open');
+    document.getElementById('detailDrawer').classList.remove('open');
+  }
+
+  renderStats();
+  renderCharts();
+  renderTable();
+</script>
+</body>
+</html>

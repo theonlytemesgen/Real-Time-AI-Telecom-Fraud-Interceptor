@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Interceptor — Consortium Network</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+  <div class="page-header">
+    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4"/></svg> Consortium Network Intelligence</h1>
+    <div class="subtitle">Anonymized fraud signal sharing across consortium partners — sub-100ms lookups against shared high-risk entity lists</div>
+  </div>
+
+  <!-- INFO BANNER -->
+  <div class="card" style="margin-bottom:24px;border-left:4px solid var(--blue)">
+    <div style="display:flex;gap:16px;align-items:center">
+      <div style="width:48px;height:48px;border-radius:12px;background:rgba(59,130,246,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <strong style="font-size:15px;color:var(--blue)">Federated Threat Intelligence</strong>
+        <div style="font-size:13px;color:var(--text-dim);margin-top:4px">Flagged fraud signals are anonymized via SHA-256 hashing and synced with consortium partners across Ethiopia, Kenya, and Nigeria. Incoming traffic is checked against known mule accounts, compromised VoIP proxies, and synthetic identity signatures in under 100ms.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="grid grid-4" style="margin-bottom:24px">
+    <div class="stat-card" style="--accent:var(--blue)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4"/></svg></div>
+      <div class="stat-value" id="cEntities">0</div>
+      <div class="stat-label">Tracked Entities</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--red)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+      <div class="stat-value" id="cMuleAccounts">0</div>
+      <div class="stat-label">Mule Accounts</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--amber)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      <div class="stat-value" id="cVoIP">0</div>
+      <div class="stat-label">VoIP Proxies</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--purple)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></div>
+      <div class="stat-value" id="cSynthetic">0</div>
+      <div class="stat-label">Synthetic Identities</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <!-- LEFT: LOOKUP + SYNC -->
+    <div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">Entity Lookup (Sub-100ms)</div>
+        <div class="form-group">
+          <label class="form-label">Phone Number / Entity ID</label>
+          <input type="text" class="form-input" id="lookupInput" placeholder="e.g. +14455551234, 0119876543" onkeypress="if(event.key==='Enter')performLookup()">
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-primary" onclick="performLookup()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4-4"/></svg>
+            Check Entity
+          </button>
+          <button class="btn btn-secondary" onclick="document.getElementById('lookupInput').value='';document.getElementById('lookupResult').innerHTML=''">Clear</button>
+        </div>
+        <div id="lookupResult" style="margin-top:16px"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Sync Local Flag to Consortium</div>
+        <div class="form-group">
+          <label class="form-label">Number to Flag</label>
+          <input type="text" class="form-input" id="syncNumber" placeholder="e.g. 0115566778">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Entity Type</label>
+            <select class="form-select" id="syncType">
+              <option value="flagged_fraud_signal">Flagged Fraud Signal</option>
+              <option value="known_mule_account">Known Mule Account</option>
+              <option value="compromised_voip_proxy">Compromised VoIP Proxy</option>
+              <option value="synthetic_identity">Synthetic Identity</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Risk Level (0-100)</label>
+            <input type="number" class="form-input" id="syncRisk" value="80" min="0" max="100">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="syncEntity()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 6 2 6-6-2-6 2 2-6-2-6 6 2 6-2z"/></svg>
+          Anonymize &amp; Sync
+        </button>
+      </div>
+    </div>
+
+    <!-- RIGHT: ENTITY LIST -->
+    <div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">Shared Entity List</div>
+        <div class="filter-pills">
+          <div class="pill active" data-efilter="all" onclick="setEntityFilter('all')">All</div>
+          <div class="pill" data-efilter="known_mule_account" onclick="setEntityFilter('known_mule_account')">Mule Accounts</div>
+          <div class="pill" data-efilter="compromised_voip_proxy" onclick="setEntityFilter('compromised_voip_proxy')">VoIP Proxies</div>
+          <div class="pill" data-efilter="synthetic_identity" onclick="setEntityFilter('synthetic_identity')">Synthetic IDs</div>
+          <div class="pill" data-efilter="flagged_fraud_signal" onclick="setEntityFilter('flagged_fraud_signal')">Flagged Signals</div>
+        </div>
+        <div id="entityList" style="max-height:450px;overflow-y:auto"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Partner Network Status</div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block"></span>
+            <div><strong style="font-size:14px">Consortium-ET</strong> <span style="font-size:12px;color:var(--text-dim);margin-left:6px">Ethiopia</span><div style="font-size:12px;color:var(--text-mute)">Latency: 12ms · Synced</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block"></span>
+            <div><strong style="font-size:14px">Consortium-KE</strong> <span style="font-size:12px;color:var(--text-dim);margin-left:6px">Kenya</span><div style="font-size:12px;color:var(--text-mute)">Latency: 34ms · Synced</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block"></span>
+            <div><strong style="font-size:14px">Consortium-NG</strong> <span style="font-size:12px;color:var(--text-dim);margin-left:6px">Nigeria</span><div style="font-size:12px;color:var(--text-mute)">Latency: 67ms · Synced</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  FTI.init('consortium.html');
+
+  let entityFilter = 'all';
+
+  function setEntityFilter(f) {
+    entityFilter = f;
+    document.querySelectorAll('[data-efilter]').forEach(p => p.classList.remove('active'));
+    event.target.closest('.pill').classList.add('active');
+    renderEntities();
+  }
+
+  function renderStats() {
+    const list = FTI.Store.get(FTI.KEYS.consortiumList);
+    document.getElementById('cEntities').textContent = list.length;
+    document.getElementById('cMuleAccounts').textContent = list.filter(e => e.entityType === 'known_mule_account').length;
+    document.getElementById('cVoIP').textContent = list.filter(e => e.entityType === 'compromised_voip_proxy').length;
+    document.getElementById('cSynthetic').textContent = list.filter(e => e.entityType === 'synthetic_identity').length;
+  }
+
+  function renderEntities() {
+    let list = FTI.Store.get(FTI.KEYS.consortiumList);
+    if (entityFilter !== 'all') list = list.filter(e => e.entityType === entityFilter);
+    if (list.length === 0) {
+      document.getElementById('entityList').innerHTML = '<div class="empty-state">No entities for this filter.</div>';
+      return;
+    }
+
+    const typeColors = {
+      'known_mule_account': 'var(--red)',
+      'compromised_voip_proxy': 'var(--amber)',
+      'synthetic_identity': 'var(--purple)',
+      'flagged_fraud_signal': 'var(--teal)'
+    };
+    const typeLabels = {
+      'known_mule_account': 'Mule Account',
+      'compromised_voip_proxy': 'VoIP Proxy',
+      'synthetic_identity': 'Synthetic ID',
+      'flagged_fraud_signal': 'Fraud Signal'
+    };
+
+    document.getElementById('entityList').innerHTML = list.map(e => `
+      <div style="padding:14px;border-radius:10px;background:var(--bg-1);border:1px solid var(--border);margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-family:var(--mono);font-size:12px;color:var(--text)">${e.number || '—'}</span>
+          <span class="tag" style="background:${typeColors[e.entityType]}22;color:${typeColors[e.entityType]};font-size:10px">${typeLabels[e.entityType]}</span>
+        </div>
+        <div style="display:flex;gap:12px;font-size:11px;color:var(--text-mute)">
+          <span>Hash: <code style="font-family:var(--mono)">${e.hash || '—'}</code></span>
+          <span>Region: ${e.region || '—'}</span>
+          <span>Risk: <strong style="color:${(e.riskLevel||0)>=80?'var(--red)':'var(--amber)'}">${e.riskLevel || 0}%</strong></span>
+        </div>
+        <div style="font-size:11px;color:var(--text-mute);margin-top:4px">Source: ${e.sharedBy || '—'} · Date: ${e.date || '—'}</div>
+      </div>`).join('');
+  }
+
+  function performLookup() {
+    const number = document.getElementById('lookupInput').value.trim();
+    if (!number) return;
+    const start = performance.now();
+    const match = FTI.checkConsortium(number);
+    const elapsed = Math.round(performance.now() - start);
+
+    const result = document.getElementById('lookupResult');
+    if (match) {
+      const typeLabels = { 'known_mule_account': 'Known Mule Account', 'compromised_voip_proxy': 'Compromised VoIP Proxy', 'synthetic_identity': 'Synthetic Identity', 'flagged_fraud_signal': 'Flagged Fraud Signal' };
+      result.innerHTML = `
+        <div style="padding:16px;border-radius:10px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3)">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            <strong style="color:var(--red)">MATCH FOUND</strong>
+            <span style="font-size:12px;color:var(--text-mute);margin-left:auto">Lookup: ${elapsed}ms</span>
+          </div>
+          <dl class="kv-list">
+            <dt>Number</dt><dd>${match.number}</dd>
+            <dt>Anonymized</dt><dd>${match.hash}</dd>
+            <dt>Type</dt><dd>${typeLabels[match.entityType] || match.entityType}</dd>
+            <dt>Region</dt><dd>${match.region || '—'}</dd>
+            <dt>Risk Level</dt><dd>${match.riskLevel || 0}%</dd>
+            <dt>Source</dt><dd>${match.sharedBy || '—'}</dd>
+            <dt>Date Added</dt><dd>${match.date || '—'}</dd>
+          </dl>
+          <div style="margin-top:10px;font-size:12px;color:var(--amber)">⚠ Immediate action: BLOCK all traffic from this entity.</div>
+        </div>`;
+    } else {
+      result.innerHTML = `
+        <div style="padding:16px;border-radius:10px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3)">
+          <div style="display:flex;align-items:center;gap:10px">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <strong style="color:var(--green)">NO MATCH</strong>
+            <span style="font-size:12px;color:var(--text-mute);margin-left:auto">Lookup: ${elapsed}ms</span>
+          </div>
+          <div style="font-size:13px;color:var(--text-dim);margin-top:8px">${number} is not in the consortium shared entity list. Traffic from this number has no consortium-level flags.</div>
+        </div>`;
+    }
+  }
+
+  function syncEntity() {
+    const number = document.getElementById('syncNumber').value.trim();
+    const type = document.getElementById('syncType').value;
+    const risk = parseInt(document.getElementById('syncRisk').value) || 80;
+    if (!number) { alert('Please enter a number to flag.'); return; }
+    FTI.syncToConsortium(number, risk, type);
+    document.getElementById('syncNumber').value = '';
+    renderStats();
+    renderEntities();
+    // Toast
+    const toast = document.createElement('div');
+    toast.style.cssText = 'position:fixed;top:80px;right:24px;background:var(--bg-card);border:1px solid var(--blue);border-radius:10px;padding:14px 22px;z-index:300;box-shadow:var(--shadow);animation:slideIn .3s ease';
+    toast.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M21 2l-2 6 2 6-6-2-6 2 2-6-2-6 6 2 6-2z"/></svg><span style="color:var(--blue);font-weight:600">Entity anonymized & synced to consortium.</span></div>`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+  }
+
+  renderStats();
+  renderEntities();
+</script>
+</body>
+</html>
