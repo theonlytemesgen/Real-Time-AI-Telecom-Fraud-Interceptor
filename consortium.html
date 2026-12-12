@@ -180,15 +180,15 @@
     document.getElementById('entityList').innerHTML = list.map(e => `
       <div style="padding:14px;border-radius:10px;background:var(--bg-1);border:1px solid var(--border);margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-family:var(--mono);font-size:12px;color:var(--text)">${e.number || '—'}</span>
+          <span style="font-family:var(--mono);font-size:12px;color:var(--text)">${FTI.escapeHTML(e.number || '—')}</span>
           <span class="tag" style="background:${typeColors[e.entityType]}22;color:${typeColors[e.entityType]};font-size:10px">${typeLabels[e.entityType]}</span>
         </div>
         <div style="display:flex;gap:12px;font-size:11px;color:var(--text-mute)">
-          <span>Hash: <code style="font-family:var(--mono)">${e.hash || '—'}</code></span>
-          <span>Region: ${e.region || '—'}</span>
+          <span>Hash: <code style="font-family:var(--mono)">${FTI.escapeHTML(e.hash || '—')}</code></span>
+          <span>Region: ${FTI.escapeHTML(e.region || '—')}</span>
           <span>Risk: <strong style="color:${(e.riskLevel||0)>=80?'var(--red)':'var(--amber)'}">${e.riskLevel || 0}%</strong></span>
         </div>
-        <div style="font-size:11px;color:var(--text-mute);margin-top:4px">Source: ${e.sharedBy || '—'} · Date: ${e.date || '—'}</div>
+        <div style="font-size:11px;color:var(--text-mute);margin-top:4px">Source: ${FTI.escapeHTML(e.sharedBy || '—')} · Date: ${FTI.escapeHTML(e.date || '—')}</div>
       </div>`).join('');
   }
 
@@ -210,12 +210,12 @@
             <span style="font-size:12px;color:var(--text-mute);margin-left:auto">Lookup: ${elapsed}ms</span>
           </div>
           <dl class="kv-list">
-            <dt>Number</dt><dd>${match.number}</dd>
-            <dt>Anonymized</dt><dd>${match.hash}</dd>
+            <dt>Number</dt><dd>${FTI.escapeHTML(match.number)}</dd>
+            <dt>Anonymized</dt><dd>${FTI.escapeHTML(match.hash)}</dd>
             <dt>Type</dt><dd>${typeLabels[match.entityType] || match.entityType}</dd>
-            <dt>Region</dt><dd>${match.region || '—'}</dd>
+            <dt>Region</dt><dd>${FTI.escapeHTML(match.region || '—')}</dd>
             <dt>Risk Level</dt><dd>${match.riskLevel || 0}%</dd>
-            <dt>Source</dt><dd>${match.sharedBy || '—'}</dd>
+            <dt>Source</dt><dd>${FTI.escapeHTML(match.sharedBy || '—')}</dd>
             <dt>Date Added</dt><dd>${match.date || '—'}</dd>
           </dl>
           <div style="margin-top:10px;font-size:12px;color:var(--amber)">⚠ Immediate action: BLOCK all traffic from this entity.</div>
@@ -228,7 +228,7 @@
             <strong style="color:var(--green)">NO MATCH</strong>
             <span style="font-size:12px;color:var(--text-mute);margin-left:auto">Lookup: ${elapsed}ms</span>
           </div>
-          <div style="font-size:13px;color:var(--text-dim);margin-top:8px">${number} is not in the consortium shared entity list. Traffic from this number has no consortium-level flags.</div>
+          <div style="font-size:13px;color:var(--text-dim);margin-top:8px">${FTI.escapeHTML(number)} is not in the consortium shared entity list. Traffic from this number has no consortium-level flags.</div>
         </div>`;
     }
   }
