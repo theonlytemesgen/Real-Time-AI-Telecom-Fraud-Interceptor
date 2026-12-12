@@ -128,23 +128,24 @@
 
   // ── LANGUAGE DETECTION ───────────────────────────────────────────────
   function detectLanguage(text) {
-    if (!text) return { lang: 'unknown', confidence: 0, script: 'none' };
-    const amRange = /[\u1200-\u137F]/;
-    const tiRange = /[\u1200-\u137F]/; // Tigrinya uses same Ge'ez block
-    const oromoLatin = /\b(bula|beekti|gama|kana|kanatti|sirra|sirraa|ta\'i|ergaa|ergan|haala|waluma|jechoota)\b/i;
+    const sourceText = String(text || '');
+    if (!sourceText.trim()) return { lang: 'unknown', confidence: 0, script: 'none' };
 
-    if (amRange.test(text)) {
-      // Distinguish Amharic vs Tigrinya by unique chars
-      const tiOnly = /[\u1250-\u126F\u1340-\u1357]/;
-      if (tiOnly.test(text)) return { lang: 'tigrinya', confidence: 0.88, script: 'geez-ti' };
-      return { lang: 'amharic', confidence: 0.92, script: 'geez-am' };
+    const hasGeez = /[\\u1200-\\u137F]/.test(sourceText);
+    const lower = sourceText.toLowerCase();
+
+    // Prefer language-specific vocabulary where the shared Ge'ez script is ambiguous.
+    const tigrinyaMarkers = ['ተሌብር', 'ስራሕ', 'ዓወንታ', 'ብኸበር', 'ምርጓጋ', 'ኣካውንት', 'ካርዲ ሲም'];
+    if (tigrinyaMarkers.some(term => sourceText.includes(term)) || /[ኣዓቐቑቒቓቔቕቖ]/.test(sourceText)) {
+      return { lang: 'tigrinya', confidence: 0.82, script: 'geez-ti' };
     }
-    if (oromoLatin.test(text)) return { lang: 'oromo', confidence: 0.75, script: 'latin-or' };
-    if (/^[a-zA-Z0-9\s\.,!?'"]+$/.test(text)) return { lang: 'english', confidence: 0.95, script: 'latin-en' };
+    if (hasGeez) return { lang: 'amharic', confidence: 0.82, script: 'geez-am' };
+
+    const oromoMarkers = /\\b(?:bula|beekti|gama|kana|kanatti|sirra|sirraa|ta'i|ergaa|ergan|haala|waluma|jechoota|pinsirma|talaaltii|safuu|dhibbantaa|maallaqasaa|walii galtee|jecha darbee|kaffaltiidha)\\b/i;
+    if (oromoMarkers.test(sourceText)) return { lang: 'oromo', confidence: 0.82, script: 'latin-or' };
+    if (/^[a-zA-Z0-9\\s\\.,!?'"-]+$/.test(sourceText)) return { lang: 'english', confidence: 0.95, script: 'latin-en' };
     return { lang: 'unknown', confidence: 0.3, script: 'mixed' };
   }
-
-  // ── NLP CLASSIFICATION PIPELINE ──────────────────────────────────────
   function classifyNLP(text) {
     const sourceText = String(text || '');
     const langInfo = detectLanguage(sourceText);
