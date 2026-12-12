@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Interceptor — Report Scams</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+  <div class="page-header">
+    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg> Report a Scam</h1>
+    <div class="subtitle">Help protect the community — submit missed scam numbers and messages to the dynamic blacklist</div>
+  </div>
+
+  <div class="grid grid-2">
+    <!-- REPORT FORM -->
+    <div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">Submit Scam Report</div>
+
+        <div class="form-group">
+          <label class="form-label">Scam Sender Number</label>
+          <input type="text" class="form-input" id="reportNumber" placeholder="e.g. 0119876543, +14455551234">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Scam Category</label>
+            <select class="form-select" id="reportCategory">
+              <option value="scam_attempt">Scam Attempt</option>
+              <option value="phishing">SMS Phishing</option>
+              <option value="vishing">Vishing (Voice Call)</option>
+              <option value="impersonation">Impersonation</option>
+              <option value="telebirr_fraud">telebirr Fraud</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Communication Type</label>
+            <select class="form-select" id="reportType">
+              <option value="sms">SMS</option>
+              <option value="call">Call</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Scam Message / Description</label>
+          <textarea class="form-textarea" id="reportText" placeholder="Describe what happened or paste the scam message..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Your Name (optional)</label>
+          <input type="text" class="form-input" id="reporterName" placeholder="Anonymous">
+        </div>
+
+        <button class="btn btn-primary btn-block" onclick="submitScamReport()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Submit Report
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">How the Feedback Loop Works</div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:28px;height:28px;border-radius:50%;background:rgba(10,217,185,.12);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--teal);font-size:13px;flex-shrink:0">1</div>
+            <div style="font-size:14px;color:var(--text-dim)"><strong style="color:var(--text)">User submits</strong> a missed scam number and message description through this form.</div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:28px;height:28px;border-radius:50%;background:rgba(10,217,185,.12);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--teal);font-size:13px;flex-shrink:0">2</div>
+            <div style="font-size:14px;color:var(--text-dim)"><strong style="color:var(--text)">System logs</strong> the report into the blacklist database and increments the report counter.</div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:28px;height:28px;border-radius:50%;background:rgba(10,217,185,.12);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--teal);font-size:13px;flex-shrink:0">3</div>
+            <div style="font-size:14px;color:var(--text-dim)"><strong style="color:var(--text)">Auto-blacklist</strong> triggers after 3+ reports — the number is automatically added to the active blacklist.</div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:28px;height:28px;border-radius:50%;background:rgba(10,217,185,.12);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--teal);font-size:13px;flex-shrink:0">4</div>
+            <div style="font-size:14px;color:var(--text-dim)"><strong style="color:var(--text)">Risk scoring</strong> dynamically updates — future calls/SMS from this sender receive a +25% risk boost.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTS + BLACKLIST -->
+    <div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">Community Reports</div>
+        <div id="reportsList" style="max-height:300px;overflow-y:auto"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Active Blacklist Database</div>
+        <div id="blacklistTable"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  FTI.init('report.html');
+
+  function submitScamReport() {
+    const number = document.getElementById('reportNumber').value.trim();
+    const category = document.getElementById('reportCategory').value;
+    const type = document.getElementById('reportType').value;
+    const messageText = document.getElementById('reportText').value.trim();
+    const reporterName = document.getElementById('reporterName').value.trim() || 'anonymous';
+
+    if (!number || !messageText) {
+      alert('Please enter the scam number and a description of the scam.');
+      return;
+    }
+
+    const result = FTI.submitReport({ number, category, type, messageText, reporterName });
+
+    // Show confirmation
+    const confirmEl = document.createElement('div');
+    confirmEl.style.cssText = 'position:fixed;top:80px;right:24px;background:var(--bg-card);border:1px solid var(--teal);border-radius:10px;padding:16px 24px;z-index:300;box-shadow:var(--shadow);animation:slideIn .3s ease';
+    confirmEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span style="color:var(--teal);font-weight:600">Report submitted! ${result.reportCount} total report(s) for this number.</span></div>`;
+    document.body.appendChild(confirmEl);
+    setTimeout(() => confirmEl.remove(), 3500);
+
+    // Clear form
+    document.getElementById('reportNumber').value = '';
+    document.getElementById('reportText').value = '';
+    document.getElementById('reporterName').value = '';
+
+    renderReports();
+    renderBlacklist();
+  }
+
+  function renderReports() {
+    const reports = FTI.Store.get(FTI.KEYS.userReports);
+    if (reports.length === 0) {
+      document.getElementById('reportsList').innerHTML = '<div class="empty-state">No community reports yet.</div>';
+      return;
+    }
+    document.getElementById('reportsList').innerHTML = reports.map(r => `
+      <div style="padding:14px;border-radius:10px;background:var(--bg-1);border:1px solid var(--border);margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-family:var(--mono);font-size:13px;color:var(--teal)">${r.number}</span>
+          <span class="tag tag-blocked">${r.reportCount} report${r.reportCount > 1 ? 's' : ''}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">Category: ${r.category}</div>
+        <div style="font-size:13px;color:var(--text)">${r.reports[0].text.slice(0, 120)}${r.reports[0].text.length > 120 ? '...' : ''}</div>
+        <div style="font-size:11px;color:var(--text-mute);margin-top:6px">Reported: ${new Date(r.date).toLocaleDateString()}</div>
+      </div>`).join('');
+  }
+
+  function renderBlacklist() {
+    const bl = FTI.Store.get(FTI.KEYS.blacklist);
+    if (bl.length === 0) {
+      document.getElementById('blacklistTable').innerHTML = '<div class="empty-state">Blacklist is empty.</div>';
+      return;
+    }
+    document.getElementById('blacklistTable').innerHTML = `
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Number</th><th>Reason</th><th>Source</th><th>Date</th></tr></thead>
+          <tbody>
+          ${bl.map(b => `<tr>
+            <td style="font-family:var(--mono);font-size:12px">${b.number}</td>
+            <td style="font-size:12px">${b.reason}</td>
+            <td><span class="tag tag-${b.source === 'community' ? 'warning' : 'safe'}">${b.source}</span></td>
+            <td style="font-size:12px;color:var(--text-mute)">${b.date}</td>
+          </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  renderReports();
+  renderBlacklist();
+</script>
+</body>
+</html>
