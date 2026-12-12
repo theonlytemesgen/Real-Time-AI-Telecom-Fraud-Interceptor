@@ -60,3 +60,19 @@ test('event upsert index is non-partial and matches the onConflict columns', () 
 test('cloud module parses as JavaScript', () => {
   assert.doesNotThrow(() => new Function(cloud));
 });
+
+test('all app pages load the cloud configuration and client', () => {
+  const pages = ['index.html', 'simulation.html', 'dashboard.html', 'cdr-stream.html', 'consortium.html', 'investigations.html', 'report.html', 'rules-lab.html'];
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    assert.match(html, /supabase-config\.js/, page + ' should load public cloud config');
+    assert.match(html, /cloud\.js/, page + ' should load cloud client');
+  }
+});
+
+test('global styles include narrow-screen and mobile table handling', () => {
+  const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+  assert.match(css, /@media \(max-width: 760px\)/);
+  assert.match(css, /@media \(max-width: 420px\)/);
+  assert.match(css, /-webkit-overflow-scrolling: touch/);
+});
