@@ -145,7 +145,7 @@
           ${c.triggerReasons.map(t => `<div class="trigger-item" style="margin-bottom:6px">
             <div class="trigger-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7 0l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
             <div class="trigger-body">
-              <div class="trigger-signal">${FTI.escapeHTML(t.signal)} <span class="trigger-weight">+${t.weight}%</span></div>
+              <div class="trigger-signal">${FTI.escapeHTML(t.signal)} <span class="trigger-weight">+ ${t.weight} pts</span></div>
               <div class="trigger-detail">${FTI.escapeHTML(t.detail)}</div>
             </div>
           </div>`).join('')}
