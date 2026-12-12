@@ -186,7 +186,7 @@
         <div style="display:flex;gap:12px;font-size:11px;color:var(--text-mute)">
           <span>Hash: <code style="font-family:var(--mono)">${FTI.escapeHTML(e.hash || '—')}</code></span>
           <span>Region: ${FTI.escapeHTML(e.region || '—')}</span>
-          <span>Risk: <strong style="color:${(e.riskLevel||0)>=80?'var(--red)':'var(--amber)'}">${e.riskLevel || 0}%</strong></span>
+          <span>Risk: <strong style="color:${(e.riskLevel||0)>=80?'var(--red)':'var(--amber)'}">${e.riskLevel || 0}/100</strong></span>
         </div>
         <div style="font-size:11px;color:var(--text-mute);margin-top:4px">Source: ${FTI.escapeHTML(e.sharedBy || '—')} · Date: ${FTI.escapeHTML(e.date || '—')}</div>
       </div>`).join('');
@@ -214,7 +214,7 @@
             <dt>Demo hash (not secure)</dt><dd>${FTI.escapeHTML(match.hash)}</dd>
             <dt>Type</dt><dd>${typeLabels[match.entityType] || match.entityType}</dd>
             <dt>Region</dt><dd>${FTI.escapeHTML(match.region || '—')}</dd>
-            <dt>Risk Level</dt><dd>${match.riskLevel || 0}%</dd>
+            <dt>Risk Level</dt><dd>${match.riskLevel || 0}/100</dd>
             <dt>Source</dt><dd>${FTI.escapeHTML(match.sharedBy || '—')}</dd>
             <dt>Date Added</dt><dd>${match.date || '—'}</dd>
           </dl>
