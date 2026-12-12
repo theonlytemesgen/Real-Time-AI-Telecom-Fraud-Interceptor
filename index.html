@@ -103,7 +103,7 @@
     <a href="report.html" class="card" style="text-decoration:none;color:inherit;cursor:pointer">
       <div style="width:44px;height:44px;border-radius:10px;background:rgba(245,166,35,.1);display:flex;align-items:center;justify-content:center;margin-bottom:14px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
       <strong style="font-size:15px">Report Scams</strong>
-      <p style="color:var(--text-dim);font-size:13px;margin-top:6px">Store unverified reports locally for demonstration; no moderation service is connected.</p>
+      <p style="color:var(--text-dim);font-size:13px;margin-top:6px">Store unverified reports in this browser or privately in your signed-in account; no moderation service is connected.</p>
     </a>
     <a href="rules-lab.html" class="card" style="text-decoration:none;color:inherit;cursor:pointer">
       <div style="width:44px;height:44px;border-radius:10px;background:rgba(167,139,250,.1);display:flex;align-items:center;justify-content:center;margin-bottom:14px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M10.3 3.3l6.4 6.4a1 1 0 010 1.4l-7.6 7.6a1 1 0 01-.7.3H4a1 1 0 01-1-1v-3.4a1 1 0 01.3-.7l7.6-7.6a1 1 0 011.4 0z"/></svg></div>
@@ -145,6 +145,8 @@
   </div>
 </div>
 
+<script src="supabase-config.js"></script>
+<script src="cloud.js"></script>
 <script src="app.js"></script>
 <script>
   FTI.init('index.html');
@@ -152,6 +154,12 @@
   FTI.animateCount(document.getElementById('statTotal'), stats.total);
   FTI.animateCount(document.getElementById('statBlocked'), stats.blocked);
   FTI.animateCount(document.getElementById('statRisk'), stats.blocked + stats.flagged);
+  if (FTI.Cloud) FTI.Cloud.onChange(() => {
+    const updated = FTI.getStats();
+    FTI.animateCount(document.getElementById('statTotal'), updated.total);
+    FTI.animateCount(document.getElementById('statBlocked'), updated.blocked);
+    FTI.animateCount(document.getElementById('statRisk'), updated.blocked + updated.flagged);
+  });
 </script>
 </body>
 </html>
