@@ -12,6 +12,15 @@ create table if not exists public.admin_audit_logs (
 alter table public.admin_audit_logs enable row level security;
 revoke all on table public.admin_audit_logs from anon, authenticated;
 grant select, insert on table public.admin_audit_logs to authenticated;
+drop policy if exists "Admins read admin audit logs" on public.admin_audit_logs;
+drop policy if exists "Admins write admin audit logs" on public.admin_audit_logs;
+drop policy if exists "Admins read all fraud events" on public.fraud_events;
+drop policy if exists "Admins read all scam reports" on public.scam_reports;
+drop policy if exists "Admins moderate scam reports" on public.scam_reports;
+drop policy if exists "Admins read all investigations" on public.investigations;
+drop policy if exists "Admins read all fraud rules" on public.fraud_rules;
+drop policy if exists "Admins read all blacklist entries" on public.blacklist_entries;
+
 create policy "Admins read admin audit logs" on public.admin_audit_logs
 for select to authenticated using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 create policy "Admins write admin audit logs" on public.admin_audit_logs
