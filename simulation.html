@@ -303,7 +303,7 @@
           <td>${t.type === 'call' ? 'Call' : 'SMS'}</td>
           <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${FTI.escapeHTML(t.text || '-')}</td>
           <td><strong style="color:${t.riskScore >= 70 ? 'var(--red)' : t.riskScore >= 35 ? 'var(--amber)' : 'var(--green)'}">${t.riskScore}/100</strong></td>
-          <td><span class="tag tag-${t.verdictClass}">${t.verdict === 'BLOCKED' ? 'BLOCK RECOMMENDED' : t.verdict}</span></td>
+          <td><span class="tag tag-${t.verdictClass}">${(t.verdict === 'BLOCKED' || t.verdict === 'BLOCK_RECOMMENDED') ? 'BLOCK RECOMMENDED' : t.verdict}</span></td>
           <td style="font-size:12px">${t.nlp ? t.nlp.language : '-'}</td>
         </tr>`).join('')}
         </tbody>
