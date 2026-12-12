@@ -135,8 +135,30 @@
       .trim();
   }
 
-  function escapeRegExp(value) {
-    return String(value).replace(/[|\\{}()[\]^$+*?.]/g, '\\  // ── LANGUAGE DETECTION ───────────────────────────────────────────────
+  function containsTerm(text, term) {
+    const source = normalizeText(text);
+    const needle = normalizeText(term);
+    if (!needle) return false;
+    if (/^[a-z0-9 ]+$/i.test(needle)) {
+      const pattern = needle.split(' ').map(word => word.replace(/[.*+?^$|()\[\]{}\\]/g, '\\$&')).join('\\s+');
+      return new RegExp('(^|[^a-z0-9_])' + pattern + '(?=$|[^a-z0-9_])', 'i').test(source);
+    }
+    return source.includes(needle);
+  }
+
+  function normalizePhoneNumber(number) {
+    const compact = String(number || '').trim().replace(/[\s().-]/g, '');
+    if (!/^\+?\d{7,15}$/.test(compact)) return compact;
+    if (/^09\d{8}$/.test(compact)) return '+251' + compact.slice(1);
+    if (/^2519\d{8}$/.test(compact)) return '+' + compact;
+    return compact;
+  }
+
+  function isValidPhoneNumber(number) {
+    const compact = String(number || '').replace(/[\s().-]/g, '');
+    return /^\+?\d{7,15}$/.test(compact);
+  }
+
   function detectLanguage(text) {
     const sourceText = String(text || '');
     if (!sourceText.trim()) return { lang: 'unknown', confidence: 0, script: 'none' };
