@@ -113,6 +113,8 @@
   </div>
 </div>
 
+<script src="supabase-config.js"></script>
+<script src="cloud.js"></script>
 <script src="app.js"></script>
 <script>
   FTI.init('rules-lab.html');
@@ -236,6 +238,7 @@
   }
 
   renderRules();
+  if (FTI.Cloud) FTI.Cloud.onChange(() => renderRules());
 </script>
 </body>
 </html>
