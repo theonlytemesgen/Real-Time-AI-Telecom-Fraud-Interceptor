@@ -1,0 +1,120 @@
+# FraudX — Technical Audit Report
+
+**Audit date:** 12 December 2026  
+**Repository:** `theonlytemesgen/Real-Time-AI-Telecom-Fraud-Interceptor`  
+**Deployment project:** Vercel project `fraudx`
+
+## Executive summary
+
+The repository is a multi-page, browser-based demonstration prototype. It is not yet a production telecom fraud-interception service. Its interface and simulated workflows are useful for demonstrating the concept, but it does not ingest live telecom traffic, run a trained ML model, connect to consortium partners, or block real calls, messages, or transactions.
+
+The audit found and corrected several logic, labeling, privacy, and UI defects. The source-level checks now pass. The production deployment build is reported as READY for the latest code checked during this audit. A live browser rendering check could not be completed because automated access to the Vercel deployment returned a login-required response.
+
+## Scope reviewed
+
+All repository entries were checked, including:
+
+- `app.js` — core classification, scoring, storage, demo CDR generation, case summaries, reports, rules, charts, and navigation.
+- Eight HTML pages: `index.html`, `simulation.html`, `dashboard.html`, `cdr-stream.html`, `consortium.html`, `investigations.html`, `report.html`, and `rules-lab.html`.
+- `style.css`, `README.txt`, and `vibecode-project.json`.
+- All three PNG assets.
+
+## Checks performed
+
+| Check | Result |
+|---|---|
+| `app.js` JavaScript syntax parse | PASS |
+| Inline JavaScript in all eight HTML pages | PASS |
+| Static DOM ID references | PASS — no missing IDs found after fixes |
+| Relative HTML/CSS/JS/image file references | PASS — no missing repository files found |
+| CSS brace balance | PASS |
+| PNG file signatures | PASS — all three files are valid PNG assets |
+| Image references | PASS — all three images are now used by the site |
+| Risk-scoring smoke tests | PASS for the listed sample cases |
+| Empty shadow-test edge case | PASS — returns zero metrics rather than NaN |
+| Three repeated community reports | PASS — no automatic blacklist entry is created |
+| Supabase RLS configuration | PASS — all five tables have RLS enabled and owner-scoped policies |
+| Supabase security/performance/health checks | No warning-level findings returned |
+
+These are source-level and function-level checks, not a substitute for full browser QA, telecom integration testing, or a formal security assessment.
+
+## Defects corrected
+
+1. **False positives from ordinary OTP messages.** A normal message saying an OTP is present and should not be shared previously received a warning. Credential words alone no longer trigger a credential-theft classification; the current heuristic looks for a contextual request.
+2. **Unreliable phone-number classification.** The code previously guessed VoIP/international status using a hash of the phone number. That arbitrary classification has been removed. Number format alone no longer adds a fraud penalty.
+3. **Invented traffic velocity.** The user-entered analyzer previously used pseudo-random message velocity. It now uses velocity only when metadata is explicitly supplied. Synthetic CDR records can still provide clearly simulated velocity.
+4. **CDR anomaly overstatement.** A change of tower ID is now a review signal, not proof of geographically impossible travel. Event ordering is checked before comparing records. Synthetic identities and timestamps are more consistent for demonstrations.
+5. **Misleading hash implementation.** A small 32-bit demonstration hash was labeled SHA-256. The code and interface now identify it as a non-secure demonstration hash and warn that it is not anonymization.
+6. **Unverified reports auto-blacklisting numbers.** Three reports previously added a number to the blacklist automatically. Reports are now retained as unverified local submissions and report volume alone does not blacklist a sender.
+7. **Case deletion on resolution.** Marking a case resolved previously removed it. It now marks the case `CLOSED`; the open-case counter excludes closed cases. The review status was aligned with the Supabase schema.
+8. **Missing dashboard element.** A mismatched blocked-count element ID was repaired.
+9. **Missing call duration handling.** Empty duration input is no longer silently converted to zero seconds.
+10. **Report input validation.** Sender-number format and message/display-name lengths are checked before saving.
+11. **Dynamic HTML rendering.** An HTML-escaping helper was added and applied to user-derived text in report, investigation, dashboard, consortium, simulation, rules, and CDR views.
+12. **Misleading product claims.** The interface now explains that the NLP is a rule-based heuristic, case summaries are deterministic, CDRs are synthetic, reports are local, and no real telecom blocking or consortium sync is active.
+13. **Broken/placeholder images.** Placeholder SVG sources were replaced with the real repository PNG paths. The three images are now referenced by the homepage and demo consortium page.
+14. **Documentation and manifest.** The README now describes the actual prototype and warns against entering real subscriber data. The project manifest now uses the correct root-level image paths and excludes the presentation audio.
+
+## Current website contents
+
+| Page | Current purpose | Current limitation |
+|---|---|---|
+| Home | Explains FraudX and links to the modules | Describes a prototype, not a live service |
+| Interceptor Simulation | Tests sample calls/messages and shows a risk explanation | Rule-based heuristics; no real call/SMS interception |
+| Dashboard | Shows local counts, charts, and sample records | Data is stored in the current browser |
+| CDR Stream | Generates synthetic CDR records and anomaly examples | No telecom CDR feed or real subscriber metadata |
+| Threat Intelligence Demo List | Demonstrates a local watchlist lookup | No partner network; display hash is not secure anonymization |
+| Automated Case Review | Creates and tracks rule-based case summaries | No autonomous AI agent or analyst notification |
+| Report a Scam | Stores local, unverified reports | No backend moderation or shared community queue |
+| Rules Lab | Tests thresholds against local demonstration records | Rule condition text is descriptive, not executable; no ground-truth dataset |
+
+## Supabase status
+
+A separate Supabase project named **FraudX** exists. Its database contains these five tables:
+
+- `fraud_events`
+- `scam_reports`
+- `investigations`
+- `fraud_rules`
+- `blacklist_entries`
+
+RLS is enabled on every table. The current policies restrict each authenticated user to rows owned by that user. The policy set was verified directly in PostgreSQL.
+
+**Important:** the website frontend is not yet connected to this Supabase project. The current application still uses browser `localStorage`. There is no login/signup interface, no session-aware data layer, and no live read/write path from the pages to these tables. The tables currently contain no records.
+
+The current report and blacklist policies are private to each user; they do not create a shared public community-report or consortium service. Shared moderation and threat intelligence would need a deliberately designed server-side workflow and stricter abuse controls.
+
+## What the website should contain before a real pilot
+
+1. **Authentication and roles:** secure sign-in, account recovery, analyst/admin roles, and role-based access control.
+2. **A connected data layer:** session-aware Supabase reads/writes with RLS; remove sensitive subscriber data from browser-only storage.
+3. **A clearly labeled analyzer:** input validation, evidence, explainable signals, uncertainty, and a human-review recommendation.
+4. **A real dashboard:** time filters, source labels, export controls, accurate denominators, and only metrics backed by real records.
+5. **Authorized data ingestion:** a documented, consented operator integration for CDR/SMS metadata; never scrape or fabricate subscriber records.
+6. **Investigation management:** case ownership, evidence history, review notes, status transitions, audit trail, and retention controls.
+7. **Report moderation:** duplicate/spam protection, rate limits, review states, appeal/correction process, and no automatic penalties from report counts.
+8. **A validated rules lab:** labeled test data, reproducible evaluation, precision/recall, false-positive rate, false-negative rate, and versioned rules.
+9. **Threat-intelligence controls:** server-side keyed hashing/tokenization, partner agreements, provenance, expiry, revocation, and no raw phone-number sharing by default.
+10. **Privacy and security center:** clear data-use notice, data minimization, retention/deletion process, access logs, and incident response.
+11. **Operational monitoring:** service health, ingestion failures, model/rule version, latency measurements, and alerting.
+12. **Accessibility and performance:** keyboard support, accessible labels, responsive tables, compressed images, and mobile testing.
+
+## Remaining limitations and next steps
+
+- **Not production-ready:** the current scoring thresholds are illustrative and have not been calibrated against a representative, independently labeled Ethiopian telecom dataset.
+- **No trained ML model:** language detection and risk classification are heuristic rules. The confidence indicator is not a calibrated model probability.
+- **No live telecom integration:** all CDR/IMEI/IMSI data in the stream is synthetic.
+- **No actual blocking:** the application only displays recommendations. Real restrictions require an authorized operator integration, human governance, and safeguards against false positives.
+- **No frontend Supabase integration yet:** implement authentication and persistence next, then test RLS with separate test accounts.
+- **Live browser QA pending:** automated page retrieval returned `login_required` from Vercel, so the latest deployed page could not be inspected in an unauthenticated browser. The deployment build status was READY; visual interaction testing should be completed while signed in.
+- **Performance:** the three PNGs are approximately 1.5 MB each. Consider generating optimized WebP/AVIF variants and responsive sizes before broader public use.
+
+## Recommended implementation order
+
+1. Complete Supabase authentication and per-user persistence, then test isolation with two separate accounts.
+2. Add a proper labeled evaluation dataset and tune the rule-based classifier before describing any accuracy or detection rate.
+3. Add moderated report handling and secure, server-side threat-intelligence workflows.
+4. Add authorized operator ingestion only after privacy, legal, and operational review.
+5. Run manual browser QA on desktop and mobile, then add automated regression tests and accessibility checks.
+
+**Audit conclusion:** the repository is syntactically consistent and several important prototype defects have been corrected. The site is suitable for a clearly labeled demonstration and further development, but it must not be presented or used as a live telecom protection system yet.
