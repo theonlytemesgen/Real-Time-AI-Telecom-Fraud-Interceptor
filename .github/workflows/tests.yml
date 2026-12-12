@@ -1,6 +1,7 @@
 name: FraudX regression tests
 
 on:
+  workflow_dispatch:
   push:
     branches: ["main", "fraudx-phase1-bugfixes"]
   pull_request:
