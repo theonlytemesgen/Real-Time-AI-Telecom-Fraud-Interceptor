@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Interceptor — AI Auto-Investigation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+  <div class="page-header">
+    <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg> Agentic AI Auto-Investigation</h1>
+    <div class="subtitle">AI agent workflow for high-risk incidents (70%+). Auto-gathers caller history, cross-references scam alerts, and drafts mitigation strategies.</div>
+  </div>
+
+  <!-- INFO BANNER -->
+  <div class="card" style="margin-bottom:24px;border-left:4px solid var(--purple)">
+    <div style="display:flex;gap:16px;align-items:center">
+      <div style="width:48px;height:48px;border-radius:12px;background:rgba(167,139,250,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+      </div>
+      <div>
+        <strong style="font-size:15px;color:var(--purple)">Agent Workflow Active</strong>
+        <div style="font-size:13px;color:var(--text-dim);margin-top:4px">When any communication exceeds 70% risk, the AI agent automatically opens a case, gathers evidence, and drafts a mitigation plan. Try the Live Interceptor to generate new cases.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CASE STATS -->
+  <div class="grid grid-3" style="margin-bottom:24px">
+    <div class="stat-card" style="--accent:var(--red)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7-3l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
+      <div class="stat-value" id="caseTotal">0</div>
+      <div class="stat-label">Open Cases</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--amber)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+      <div class="stat-value" id="caseAvgRisk">0%</div>
+      <div class="stat-label">Avg Risk Score</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--teal)">
+      <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0ad9b9" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+      <div class="stat-value" id="caseBlacklist">0</div>
+      <div class="stat-label">Blacklist Cross-Refs</div>
+    </div>
+  </div>
+
+  <!-- GENERATE DEMO CASE -->
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-title">Generate Demo Investigation</div>
+    <p style="font-size:14px;color:var(--text-dim);margin-bottom:16px">Click below to simulate a high-risk incident and trigger the AI agent workflow.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="generateDemoCase()">Generate High-Risk Case</button>
+      <button class="btn btn-secondary" onclick="clearCases()">Clear All Cases</button>
+    </div>
+  </div>
+
+  <!-- CASE LIST -->
+  <div id="caseListContainer">
+    <div class="card">
+      <div class="card-title">Investigation Cases</div>
+      <div id="caseList" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  FTI.init('investigations.html');
+
+  const DEMO_INCIDENTS = [
+    { sender: '+14455551234', type: 'sms', text: 'Congratulations! You won 50000 Birr telebirr reward. Send PIN to claim immediately', duration: null },
+    { sender: '0119876543', type: 'call', text: 'Urgent: Your telebirr account will be suspended. Give me your PIN and OTP to verify', duration: 4 },
+    { sender: '0712345678', type: 'sms', text: 'ድልዎ! 10000 ብር አሸንፈዋል. ለማግኘት አስቸኳይ ቅናትዎን ይግቡ. ፒን ኮድ ያስፈልጋል', duration: null },
+    { sender: '0998877665', type: 'call', text: 'Hello this is Ethio telecom verification. We need your account password and telebirr PIN for security check. This is urgent.', duration: 12 }
+  ];
+
+  function generateDemoCase() {
+    const incident = DEMO_INCIDENTS[Math.floor(Math.random() * DEMO_INCIDENTS.length)];
+    const tx = {
+      id: FTI.genId(),
+      sender: incident.sender,
+      type: incident.type,
+      text: incident.text,
+      duration: incident.duration,
+      timestamp: new Date().toISOString()
+    };
+    const caseData = FTI.generateCase(tx);
+    if (caseData) {
+      FTI.Store.push(FTI.KEYS.investigations, caseData);
+      renderCases();
+      renderStats();
+    }
+  }
+
+  function clearCases() {
+    FTI.Store.set(FTI.KEYS.investigations, []);
+    renderCases();
+    renderStats();
+  }
+
+  function renderStats() {
+    const cases = FTI.Store.get(FTI.KEYS.investigations);
+    document.getElementById('caseTotal').textContent = cases.length;
+    const avgRisk = cases.length > 0 ? Math.round(cases.reduce((s, c) => s + c.riskScore, 0) / cases.length) : 0;
+    document.getElementById('caseAvgRisk').textContent = avgRisk + '%';
+    document.getElementById('caseBlacklist').textContent = cases.filter(c => c.blacklistMatch).length;
+  }
+
+  function renderCases() {
+    const cases = FTI.Store.get(FTI.KEYS.investigations);
+    if (cases.length === 0) {
+      document.getElementById('caseList').innerHTML = '<div class="empty-state">No investigation cases yet. Generate a demo case or run the Live Interceptor with a high-risk communication.</div>';
+      return;
+    }
+
+    document.getElementById('caseList').innerHTML = cases.map(c => `
+      <div class="case-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div>
+            <span class="case-id">${c.caseId}</span>
+            <span style="margin-left:10px;font-size:13px;color:var(--text-dim)">Sender: <span style="font-family:var(--mono)">${c.sender}</span></span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="tag tag-blocked">${c.riskScore}% Risk</span>
+            <span class="tag tag-warning">${c.threatCategory}</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <span class="nlp-lang-badge" style="background:rgba(10,217,185,.1);color:var(--teal);border-color:rgba(10,217,185,.3)">${c.language}</span>
+          <span style="font-size:12px;color:var(--text-dim);align-self:center">Prior Flags: ${c.priorFlags}</span>
+          <span style="font-size:12px;color:var(--text-dim);align-self:center">User Reports: ${c.userReports}</span>
+          <span style="font-size:12px;color:${c.blacklistMatch ? 'var(--red)' : 'var(--text-mute)'};align-self:center">Blacklist: ${c.blacklistMatch ? 'MATCHED' : 'No match'}</span>
+        </div>
+
+        <div class="section-label">AI-Generated Summary</div>
+        <div class="case-summary">${c.summary}</div>
+
+        <div class="section-label" style="margin-top:16px">Trigger Reasons</div>
+        <div style="margin-bottom:16px">
+          ${c.triggerReasons.map(t => `<div class="trigger-item" style="margin-bottom:6px">
+            <div class="trigger-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2"><path d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.7 0l-4-7a2 2 0 00-3.4 0l-4 7A2 2 0 005 19z"/></svg></div>
+            <div class="trigger-body">
+              <div class="trigger-signal">${t.signal} <span class="trigger-weight">+${t.weight}%</span></div>
+              <div class="trigger-detail">${t.detail}</div>
+            </div>
+          </div>`).join('')}
+        </div>
+
+        ${c.callerHistory.length > 0 ? `
+        <div class="section-label">Caller History (${c.callerHistory.length} prior events)</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">
+          ${c.callerHistory.map(h => `<span class="tag tag-${h.verdictClass || 'safe'}" style="font-size:11px">${h.verdict} ${h.riskScore}%</span>`).join('')}
+        </div>` : ''}
+
+        <div class="section-label">Recommended Mitigation Strategy</div>
+        <div class="case-mitigation">${c.mitigation}</div>
+
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="btn btn-sm btn-primary" onclick="escalateCase('${c.caseId}')">Escalate to Tier-2</button>
+          <button class="btn btn-sm btn-secondary" onclick="closeCase('${c.caseId}')">Mark Resolved</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function escalateCase(id) {
+    const cases = FTI.Store.get(FTI.KEYS.investigations);
+    const c = cases.find(x => x.caseId === id);
+    if (c) { c.status = 'ESCALATED'; FTI.Store.set(FTI.KEYS.investigations, cases); alert('Case ' + id + ' escalated to Tier-2 analyst.'); }
+  }
+
+  function closeCase(id) {
+    const cases = FTI.Store.get(FTI.KEYS.investigations).filter(x => x.caseId !== id);
+    FTI.Store.set(FTI.KEYS.investigations, cases);
+    renderCases();
+    renderStats();
+  }
+
+  renderCases();
+  renderStats();
+</script>
+</body>
+</html>
