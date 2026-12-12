@@ -214,7 +214,8 @@
     if (credentialRequest) {
       contextLabel = 'credential_theft';
       contextConfidence = 0.82;
-    } else if (triggers.some(t => t.category === 'reward')) {
+    } else if (triggers.some(t => t.category === 'reward') &&
+      /\b(?:claim|prize|cash|reward|free|congratulations|birr|airtime|data)\b/i.test(normalized)) {
       contextLabel = 'phishing';
       contextConfidence = 0.72;
     } else if (moneyRequest && urgencyMatches.length) {
