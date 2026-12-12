@@ -19,3 +19,5 @@ jobs:
           node-version: 20
       - name: Run regression tests
         run: npm test
+      - name: Evaluate synthetic baseline dataset
+        run: npm run evaluate
