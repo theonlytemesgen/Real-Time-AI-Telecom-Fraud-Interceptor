@@ -229,3 +229,47 @@ The latest GitHub Actions run completed successfully. On this exact 28-example s
 - Do not collect or publish private subscriber messages, phone numbers, OTPs, PINs, passwords, call recordings or identifiable telecom metadata without appropriate consent, safeguards and review.
 
 No Supabase connection, ML training, live telecom integration, blocking, or deployment was performed in Phase 3.
+
+
+---
+
+## Phase 4 remediation update — 12 December 2026
+
+**Scope:** Supabase project inspection, least-privilege access, browser authentication and account-scoped persistence. The changes remain on the draft review branch and have not been merged or deployed.
+
+### Supabase project and schema
+
+- Connected to the existing Supabase project named **FraudX** in the `eu-west-1` region, running PostgreSQL 17.
+- Inspected all five existing tables: `fraud_events`, `scam_reports`, `investigations`, `fraud_rules`, and `blacklist_entries`.
+- All five tables already had Row Level Security enabled and owner-scoped policies for the `authenticated` role.
+- The tables contained zero rows before and after the migration; no user records were migrated, overwritten or deleted.
+- Applied migration `20261212124159_fraudx_phase4_cloud_access`.
+- Revoked all table privileges from `anon`; granted only the required operations to `authenticated`. The reports table receives SELECT, INSERT and DELETE only.
+- Verified with `has_table_privilege`: `anon` cannot SELECT, INSERT or TRUNCATE `fraud_events`; `authenticated` can SELECT and INSERT but cannot TRUNCATE.
+- Updated the event verdict constraint to distinguish `BLOCK_RECOMMENDED` from an executed `BLOCKED` verdict, and added a per-user unique index for idempotent event upserts.
+- Supabase security issues check returned no warning-or-higher findings after the migration.
+
+### Website integration
+
+- Added `supabase-config.js` with the project URL and browser-safe publishable key. No secret/service key is included in frontend files.
+- Added `cloud.js`, loading the pinned Supabase JavaScript SDK v2.120.0 and providing email/password sign-up, sign-in, sign-out, account status and owner-scoped data loading.
+- Added account persistence for analyzed events, investigations, reports, custom rules and personal watchlist entries.
+- Cloud-loaded records are kept separate from browser-only demo records. Synthetic seed traffic and generated CDR records are not uploaded.
+- Raw analyzed SMS/call text is not saved to `fraud_events`. A report's message text is uploaded only when the user selects the explicit optional checkbox; the sender number and category are saved privately when a signed-in user submits a report.
+- Signing out removes cloud-loaded records from the local browser cache. Existing browser-only demo data remains local.
+- Added `SUPABASE_SETUP.md` with the data model, first-use instructions and privacy behavior.
+
+### Phase 4 validation
+
+GitHub Actions run [#71](https://github.com/theonlytemesgen/Real-Time-AI-Telecom-Fraud-Interceptor/actions/runs/48975717905) completed successfully:
+- Regression tests: **41 passed, 0 failed**.
+- Synthetic evaluation step completed successfully. Its existing 28-example development-set limitations still apply; its metrics are not production accuracy.
+- Cloud-module syntax, publishable-key use, opt-in report-text storage, synthetic-record exclusion and migration safeguards are covered by new tests.
+- All eight HTML pages were checked for the Supabase config and cloud module script references.
+
+### Remaining validation and limitations
+
+- The browser authentication flow has not yet been tested end-to-end with a newly created account. Email confirmation and the Supabase Auth Site URL / Redirect URL allow-list must match the actual website origin.
+- A real signed-in insert/read/update cycle has not been performed; the database remains empty.
+- No browser visual QA, live mobile/desktop QA, Vercel deployment, merge to `main`, live telecom connection, message interception or blocking was performed.
+- Reports and all other user data are private to each account under the current owner-scoped RLS policies; this does not create a shared community moderation feed.
