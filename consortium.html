@@ -3,10 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fraud Interceptor — Consortium Network</title>
+<title>FraudX — Consortium Network</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+<nav class="navbar" aria-label="Main navigation">
+  <a class="nav-brand" href="index.html" style="text-decoration:none"><span aria-hidden="true">⬡</span> FraudX</a>
+  <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" onclick="const links=this.nextElementSibling;const open=links.classList.toggle('open');this.setAttribute('aria-expanded',String(open))">☰</button>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="simulation.html">Interceptor</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="report.html">Report a scam</a>
+    <a href="admin.html">Admin</a>
+  </div>
+</nav>
 
 <div class="container">
   <div class="page-header">
@@ -27,7 +39,7 @@
     </div>
   </div>
 
-  <div class="card" style="margin-bottom:24px"><img src="media_50615375ee279936c04646f06eddb873-0.png" alt="Illustrative African telecom fraud intelligence network map" loading="lazy" decoding="async" style="display:block;width:100%;max-height:280px;object-fit:contain;border-radius:10px"></div>
+  <div class="card" style="margin-bottom:24px"><strong style="color:#183f42">Local demonstration only</strong><p style="margin-top:6px;color:var(--text-dim);font-size:13px">The watchlist below is stored locally for demonstration. It does not represent a live operator consortium or shared threat feed.</p></div>
 
   <!-- STATS -->
   <div class="grid grid-4" style="margin-bottom:24px">
