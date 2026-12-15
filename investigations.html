@@ -3,10 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fraud Interceptor — AI Auto-Investigation</title>
+<title>FraudX — AI Auto-Investigation</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+<nav class="navbar" aria-label="Main navigation">
+  <a class="nav-brand" href="index.html" style="text-decoration:none"><span aria-hidden="true">⬡</span> FraudX</a>
+  <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" onclick="const links=this.nextElementSibling;const open=links.classList.toggle('open');this.setAttribute('aria-expanded',String(open))">☰</button>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="simulation.html">Interceptor</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="report.html">Report a scam</a>
+    <a href="admin.html">Admin</a>
+  </div>
+</nav>
 
 <div class="container">
   <div class="page-header">
