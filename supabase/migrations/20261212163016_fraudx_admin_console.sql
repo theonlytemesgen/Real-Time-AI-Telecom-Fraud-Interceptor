@@ -1,5 +1,4 @@
 -- FraudX admin console: authorization is based only on trusted app_metadata claims.
--- Never use user_metadata for authorization; users can edit it themselves.
 create table if not exists public.admin_audit_logs (
   id uuid primary key default gen_random_uuid(),
   actor_id uuid not null references auth.users(id) on delete restrict,
