@@ -3,18 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fraud Interceptor — Home</title>
+<title>FraudX | Telecom Fraud Analysis</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+<nav class="navbar" aria-label="Main navigation">
+  <a class="nav-brand" href="index.html" style="text-decoration:none"><span aria-hidden="true">⬡</span> FraudX</a>
+  <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" onclick="const links=this.nextElementSibling;const open=links.classList.toggle('open');this.setAttribute('aria-expanded',String(open))">☰</button>
+  <div class="nav-links">
+    <a class="active" href="index.html">Overview</a>
+    <a href="simulation.html">Interceptor</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="report.html">Report a scam</a>
+    <a href="admin.html">Admin</a>
+  </div>
+</nav>
+
 <div class="container">
   <!-- HERO -->
   <div class="hero">
-    <img class="hero-bg-img" src="media_bebbb44046b5f3b3249f948f6b1c8452-0.png" alt="AI Security Operations Center" loading="eager" decoding="async" fetchpriority="high">
     <span class="badge-tag">FraudX · Prototype Demonstration</span>
-    <h1>FraudX — Telecom Fraud Detection Prototype</h1>
-    <p>An interactive prototype that analyzes sample calls and messages, estimates fraud risk, and recommends next steps. It currently uses local rule-based heuristics and synthetic data — it does not connect to telecom networks or block real communications.</p>
+    <h1>Understand suspicious calls and messages before you act.</h1>
+    <p>FraudX is an early-stage telecom fraud research prototype focused on common SMS phishing and voice-scam patterns in Ethiopia. Test sample communications, inspect the signals behind each result, and see how a review workflow could work. The current build uses rule-based heuristics and synthetic data; it is not connected to telecom networks and cannot block real communications.</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap">
       <a href="simulation.html" class="btn btn-primary">Launch Interceptor</a>
       <a href="dashboard.html" class="btn btn-secondary">View Dashboard</a>
@@ -146,7 +157,7 @@
   </div>
 
   <div style="text-align:center;color:var(--text-mute);font-size:13px;padding:24px 0;border-top:1px solid var(--border)">
-    FraudX · Educational prototype · Synthetic data only · Not connected to telecom infrastructure
+    FraudX · Research prototype · Synthetic demonstration data · No live telecom connection
   </div>
 </div>
 
